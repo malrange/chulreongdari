@@ -229,7 +229,7 @@
 
   <!-- 대기실 -->
   <section id="lobby" class="board-paper hidden">
-    <p class="sub" style="margin-bottom:6px">이 코드를 상대에게 알려 주세요</p>
+    <p class="sub" id="lobbySub" style="margin-bottom:6px">이 코드를 상대에게 알려 주세요</p>
     <div class="codebox" id="codeShow">-----</div>
     <a class="linkline" id="linkShow" href="#">같은 화면 주소 복사</a>
     <div class="seats">
@@ -549,8 +549,8 @@ var RULES = (function(){
       var btn = $('startBtn');
       btn.disabled = !both;
       btn.textContent = both ? '둘 다 왔어요! 시작하기' : '상대를 기다리는 중…';
-      $('lobbyMsg').textContent = relayState === 'ok' ? '연결됨'
-        : (relayState === 'fail' ? '연결이 안 돼요. 이 화면을 새로고침해 주세요.' : '연결 중…');
+      $('lobbySub').textContent = isHost ? '이 코드를 상대에게 알려 주세요' : '방에 들어왔어요. 플레이어 1이 시작하기를 누르면 시작돼요';
+      $('lobbyMsg').textContent = isHost ? (relayState === 'fail' ? '연결을 다시 잡는 중…' : '') : '';
       $('linkShow').textContent = '주소: ' + location.origin + location.pathname + '?code=' + code;
       return;
     }
@@ -743,10 +743,9 @@ var RULES = (function(){
   var lastBeat = 0;
   function tick(){
     if (!game) return;
-    if (isHost && game.phase === 'lobby' && Date.now() - lastBeat > 2500){
+    if (isHost && game.phase !== 'done' && Date.now() - lastBeat > 12000){
       lastBeat = Date.now();
       hostPublish();
-      render();
     }
     if (game.phase === 'reveal' && isHost){
       if (Date.now() - game.phaseAt >= RULES.REVEAL_SEC * 1000){
@@ -780,6 +779,8 @@ var RULES = (function(){
       if (msg && msg.act) hostApply(msg.act);
     });
     setErr('');
+    hostPublish();
+    lastBeat = Date.now();
     render();
   }
 
@@ -911,7 +912,10 @@ var RULES = (function(){
     setInterval(tick, 1000);
     setInterval(function(){ if (game && game.phase === 'reveal') render(); }, 1000);
     document.addEventListener('visibilitychange', function(){
-      if (document.visibilityState === 'visible' && !isHost && code && code !== '연습') hostGo({ type: 'sync' });
+      if (document.visibilityState === 'visible' && code && code !== '연습'){
+        if (isHost){ hostPublish(); lastBeat = Date.now(); }
+        else hostGo({ type: 'sync' });
+      }
     });
   })();
 })();
