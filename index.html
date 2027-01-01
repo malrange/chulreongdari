@@ -314,7 +314,7 @@
 <!-- ── 규칙 엔진 (순수 함수) ── -->
 <script id="rules">
 var RULES = (function(){
-  var BRIDGE = 8, RESERVE = 6, PODIUM_WIN = 3, REVEAL_SEC = 5;
+  var BRIDGE = 8, RESERVE = 6, TARGET = 15, REVEAL_SEC = 5;
   var FACES = [1, 2, 3, 4, 'X', 'X'];
 
   function roll(){ return FACES[Math.floor(Math.random() * FACES.length)]; }
@@ -347,23 +347,23 @@ var RULES = (function(){
     if (pos(g, s) < 0) return;
     var newPos = pos(g, s) + steps;
     if (newPos >= BRIDGE){
-      var n = g.pod1.length + g.pod2.length + 1;
+      var n = Math.max(1, BRIDGE - (g.pod1.length + g.pod2.length));
       if (s === 1) g.pod1.push(n); else g.pod2.push(n);
       resetPawn(g, s);
     } else setPos(g, s, newPos);
   }
 
   function podiumWinner(g){
-    if (g.pod1.length >= PODIUM_WIN) return 1;
-    if (g.pod2.length >= PODIUM_WIN) return 2;
-    var a = g.pod1.reduce(function(x, y){ return x + y; }, 0);
-    var b = g.pod2.reduce(function(x, y){ return x + y; }, 0);
+    var a = sum(g.pod1), b = sum(g.pod2);
+    if (a >= TARGET) return 1;
+    if (b >= TARGET) return 2;
     if (a > b) return 1;
     if (b > a) return 2;
     return 0;
   }
 
   function openNextTurn(g, current){
+    if (g.winner){ g.phase = 'done'; return; }
     var other = current === 1 ? 2 : 1;
     if (!hasPawns(g, other)) other = current;
     if (!hasPawns(g, 1) && !hasPawns(g, 2)){
@@ -405,16 +405,21 @@ var RULES = (function(){
     var truthful = actual !== null && actual === declared;
 
     if (!doubt){
+      var b1 = sum(g.pod1), b2 = sum(g.pod2);
       advance(g, declarer, declared);
-      g.result = '플레이어 ' + declarer + ', ' + declared + '칸 전진.';
+      var gain = (sum(g.pod1) - b1) + (sum(g.pod2) - b2);
+      g.result = '플레이어 ' + declarer + ', ' + declared + '칸 전진.' + (gain > 0 ? ' 도착! +' + gain + '점.' : '');
       g.die = '';
     } else {
       // 의심해도 부른 숫자만큼은 먼저 전진한다 (X면 0칸)
+      var c1 = sum(g.pod1), c2 = sum(g.pod2);
       advance(g, declarer, actual !== null ? declared : 0);
+      var gain2 = (sum(g.pod1) - c1) + (sum(g.pod2) - c2);
       if (truthful){
         resetPawn(g, doubter);
         g.result = '의심은 틀렸습니다! 플레이어 ' + declarer + '는 진실(' + declared
-          + ')을 말했고 그대로 전진. 의심한 플레이어 ' + doubter + '의 말이 늪으로 빠졌습니다.';
+          + ')을 말했고 그대로 전진. 의심한 플레이어 ' + doubter + '의 말이 늪으로 빠졌습니다.'
+          + (gain2 > 0 ? ' 도착! +' + gain2 + '점.' : '');
       } else {
         resetPawn(g, declarer);
         g.result = '출렁! 플레이어 ' + declarer + '의 거짓말(' + declared + '), 주사위는 '
@@ -422,8 +427,8 @@ var RULES = (function(){
       }
     }
 
-    if (g.pod1.length >= PODIUM_WIN) g.winner = 1;
-    else if (g.pod2.length >= PODIUM_WIN) g.winner = 2;
+    if (sum(g.pod1) >= TARGET) g.winner = 1;
+    else if (sum(g.pod2) >= TARGET) g.winner = 2;
 
     g.phase = 'reveal';
     g.phaseAt = Date.now();
@@ -431,7 +436,7 @@ var RULES = (function(){
   }
 
   return {
-    BRIDGE: BRIDGE, RESERVE: RESERVE, PODIUM_WIN: PODIUM_WIN, REVEAL_SEC: REVEAL_SEC,
+    BRIDGE: BRIDGE, RESERVE: RESERVE, TARGET: TARGET, REVEAL_SEC: REVEAL_SEC,
     roll: roll, newGame: newGame, declare: declare, respond: respond,
     openNextTurn: openNextTurn, advance: advance, resetPawn: resetPawn,
     hasPawns: hasPawns, canPlay: canPlay, podiumWinner: podiumWinner, sum: sum
@@ -519,18 +524,18 @@ var RULES = (function(){
     var all = [];
     p1.forEach(function(n){ all.push([n, 1]); });
     p2.forEach(function(n){ all.push([n, 2]); });
-    all.sort(function(a, b){ return a[0] - b[0]; });
+    all.sort(function(a, b){ return b[0] - a[0]; });
     if (!all.length){ el.innerHTML = '<span class="podchip empty">단상이 비어 있어요</span>'; return; }
     all.forEach(function(item){
       var c = document.createElement('div');
       c.className = 'podchip p' + item[1];
-      c.textContent = item[0] + '번 · P' + item[1];
+      c.textContent = item[0] + '점 · P' + item[1];
       el.appendChild(c);
     });
   }
 
-  function sideText(p, r){
-    return (p < 0 ? '다리에 말 없음' : '다리 ' + (p + 1) + '칸') + '<br>남은 말 ' + r + '개';
+  function sideText(p, r, s){
+    return (p < 0 ? '다리에 말 없음' : '다리 ' + (p + 1) + '칸') + '<br>남은 말 ' + r + '개<br>점수 ' + (s || 0) + '점';
   }
 
   function myTurn(){
@@ -574,8 +579,8 @@ var RULES = (function(){
 
     drawBridge();
     drawPods($('podline'), game.pod1, game.pod2);
-    $('s1').innerHTML = sideText(game.pos1, game.res1);
-    $('s2').innerHTML = sideText(game.pos2, game.res2);
+    $('s1').innerHTML = sideText(game.pos1, game.res1, RULES.sum(game.pod1));
+    $('s2').innerHTML = sideText(game.pos2, game.res2, RULES.sum(game.pod2));
 
     var curSig = game.turn + ':' + game.phaseAt + ':' + game.phase;
     if (sig !== curSig){ sig = curSig; shook = false; if (game.phase === 'declare') die = ''; passed = false; }
