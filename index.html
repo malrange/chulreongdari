@@ -406,7 +406,8 @@ var RULES = (function(){
 
     if (!doubt){
       advance(g, declarer, declared);
-      g.result = '믿었습니다. 플레이어 ' + declarer + ', ' + declared + '칸 전진.';
+      g.result = '플레이어 ' + declarer + ', ' + declared + '칸 전진.';
+      g.die = '';
     } else {
       // 의심해도 부른 숫자만큼은 먼저 전진한다 (X면 0칸)
       advance(g, declarer, actual !== null ? declared : 0);
@@ -624,8 +625,9 @@ var RULES = (function(){
     $('revealBox').classList.toggle('hidden', game.phase !== 'reveal');
     if (game.phase === 'reveal'){
       var a = game.actual === '' || game.actual === undefined ? '' : game.actual;
-      $('revDice').textContent = a === '' ? '?' : a;
-      $('revDice').className = 'dicebig' + (a === 'X' ? ' x' : '');
+      $('revDice').classList.toggle('hidden', a === '');
+      $('revDice').textContent = a === '' ? '' : a;
+      $('revDice').className = 'dicebig' + (a === 'X' ? ' x' : '') + (a === '' ? ' hidden' : '');
       $('revText').textContent = game.result;
     }
   }
@@ -862,13 +864,13 @@ var RULES = (function(){
   });
 
   $('believeBtn').addEventListener('click', function(){
-    if (solo){ RULES.respond(game, false); render(); }
+    if (solo){ game.actual = ''; RULES.respond(game, false); render(); }
     else if (isHost) hostApply({ type: 'respond', doubt: false });
     else hostGo({ type: 'respond', doubt: false });
   });
 
   $('doubtBtn').addEventListener('click', function(){
-    if (solo){ RULES.respond(game, true); render(); }
+    if (solo){ game.actual = game.die; RULES.respond(game, true); render(); }
     else if (isHost) hostApply({ type: 'respond', doubt: true });
     else hostGo({ type: 'respond', doubt: true });
   });
