@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>출렁다리 대결</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E">
+<style>
+  /* 밤의 강 위 외나무다리 판. 강물(청록)이 바탕이고 다리(나무)와 놋쇠 통이 그 위에 놓인다. */
+  :root{
+    --water-1:#0a2d33; --water-2:#0f4550; --water-3:#166b76;
+    --wood:#c98a4b; --wood-2:#a96e37; --wood-3:#8a5729;
+    --rope:#d9c79b; --brass:#e8b45a;
+    --ink:#fff6e6; --ink-soft:#bcd9d6; --ink-dim:#7fa5a4;
+    --p1:#ffb04a; --p1d:#c97f22; --p2:#5bd6ee; --p2d:#2a97ae;
+    --bad:#ff7a6b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(90% 55% at 50% 0%, #17545d 0%, transparent 60%),
+      repeating-radial-gradient(ellipse 120% 40% at 50% 45%, rgba(255,255,255,.035) 0 2px, transparent 2px 22px),
+      linear-gradient(180deg, var(--water-3) 0%, var(--water-2) 38%, var(--water-1) 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    word-break:keep-all; overflow-wrap:break-word;
+    padding:18px 14px calc(30px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; align-items:center;
+  }
+  main{width:100%; max-width:520px; display:flex; flex-direction:column; gap:14px}
+  .hidden{display:none !important}
+
+  h1{
+    font-family:Jua, Pretendard, sans-serif; font-size:34px; letter-spacing:-1px;
+    text-align:center; margin:2px 0 0; text-shadow:0 2px 0 rgba(0,0,0,.35);
+  }
+  .sub{text-align:center; color:var(--ink-soft); font-size:13.5px; margin:2px 0 0; line-height:1.5}
+
+  .board-paper{
+    background:linear-gradient(180deg,#123c43,#0d3138);
+    border:1px solid rgba(217,199,155,.22);
+    border-radius:22px; padding:16px;
+    box-shadow:0 14px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+
+  button{
+    font-family:inherit; font-size:17px; font-weight:700; color:#22160a;
+    background:linear-gradient(180deg,#f2c67a,var(--brass));
+    border:none; border-radius:14px; padding:15px; min-height:54px; width:100%;
+    box-shadow:0 3px 0 #a9782a, 0 6px 14px rgba(0,0,0,.28);
+    cursor:pointer; transition:transform .08s ease, box-shadow .08s ease;
+  }
+  button:active{transform:translateY(2px); box-shadow:0 1px 0 #a9782a, 0 3px 8px rgba(0,0,0,.3)}
+  button.ghost{
+    background:linear-gradient(180deg,#1c5a63,#12434b); color:var(--ink);
+    border:1px solid rgba(217,199,155,.28); box-shadow:0 3px 0 rgba(0,0,0,.3);
+  }
+  button.ghost:active{box-shadow:0 1px 0 rgba(0,0,0,.3)}
+  button.doubt{
+    background:linear-gradient(180deg,#ff9c8b,#e0563f); color:#2c0b05;
+    box-shadow:0 3px 0 #982d1c, 0 6px 14px rgba(0,0,0,.28);
+  }
+  button:disabled{opacity:.45; box-shadow:none; cursor:default}
+
+  input{
+    font-family:inherit; font-size:24px; text-align:center; letter-spacing:2px; width:100%;
+    padding:14px; border-radius:14px; border:2px solid rgba(217,199,155,.3);
+    background:#0c2a30; color:var(--ink); outline:none;
+  }
+  input:focus{border-color:var(--brass)}
+  #codeInput{letter-spacing:11px; font-family:Jua, Pretendard, sans-serif; font-size:30px; text-transform:uppercase}
+  .row{display:flex; gap:10px}
+  .msg{text-align:center; font-size:14px; color:var(--ink-dim); margin-top:10px; min-height:18px}
+  .msg.err{color:#ff9c8b}
+
+  .seats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+  .seat{
+    border-radius:14px; padding:13px 10px; text-align:center;
+    font-family:Jua, Pretendard, sans-serif; font-size:17px;
+    border:2px dashed rgba(217,199,155,.28); color:var(--ink-dim);
+  }
+  .seat.on{border-style:solid; color:#20150a}
+  .seat.p1.on{background:linear-gradient(180deg,#ffcf8a,var(--p1)); border-color:var(--p1)}
+  .seat.p2.on{background:linear-gradient(180deg,#a9edf8,var(--p2)); border-color:var(--p2)}
+
+  .codebox{
+    font-family:Jua, Pretendard, sans-serif; font-size:44px; letter-spacing:8px; text-align:center;
+    color:#20150a; background:linear-gradient(180deg,#f7e3b8,#e6ca90);
+    border-radius:16px; padding:8px 0 10px; margin-top:8px; user-select:all;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.12);
+  }
+  .linkline{
+    display:block; margin-top:10px; text-align:center; font-size:13px; color:var(--ink-soft);
+    text-decoration:underline; text-underline-offset:3px; word-break:break-all;
+  }
+
+  .turnline{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px}
+  .who-turn{
+    font-family:Jua, Pretendard, sans-serif; font-size:15px; padding:6px 12px; border-radius:20px;
+    background:rgba(255,255,255,.08); color:var(--ink-soft);
+  }
+  .who-turn.p1{background:rgba(255,176,74,.18); color:#ffcf8a}
+  .who-turn.p2{background:rgba(91,214,238,.18); color:#a9edf8}
+  .myname{font-size:13px; color:var(--ink-dim)}
+
+  .bridge{
+    display:grid; grid-template-columns:repeat(8,1fr); gap:4px;
+    padding:10px 6px; border-radius:14px;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,0)),
+      repeating-linear-gradient(90deg, rgba(217,199,155,.10) 0 2px, transparent 2px 100%);
+    position:relative;
+  }
+  .bridge::before,.bridge::after{
+    content:""; position:absolute; left:2px; right:2px; height:3px; border-radius:3px;
+    background:linear-gradient(90deg, transparent, var(--rope), transparent); opacity:.55;
+  }
+  .bridge::before{top:2px}
+  .bridge::after{bottom:2px}
+  .plank{
+    position:relative; aspect-ratio:1/1.15; border-radius:7px;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 5px),
+      linear-gradient(180deg, var(--wood), var(--wood-2));
+    box-shadow:0 3px 0 var(--wood-3), inset 0 1px 0 rgba(255,255,255,.22);
+    display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px;
+  }
+  .plank.goal{
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 5px),
+      linear-gradient(180deg,#e0b877,#bb8b4a);
+    box-shadow:0 3px 0 #8a5c26, inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .plank .num{position:absolute; left:4px; top:2px; font-family:Barlow Condensed, Jua, sans-serif; font-size:11px; color:rgba(60,32,10,.55)}
+  .pawn{
+    width:21px; height:21px; border-radius:50%;
+    box-shadow:0 2px 0 rgba(0,0,0,.35), inset 0 -2px 3px rgba(0,0,0,.25), inset 0 2px 2px rgba(255,255,255,.35);
+    animation:bob 1.8s ease-in-out infinite;
+  }
+  .pawn.p1{background:radial-gradient(circle at 35% 28%, #ffe0b0, var(--p1) 62%, var(--p1d))}
+  .pawn.p2{background:radial-gradient(circle at 35% 28%, #c9f6ff, var(--p2) 62%, var(--p2d)); animation-delay:.9s}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+  .pods{display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; align-items:center}
+  .pods .lbl{font-size:12px; color:var(--ink-dim); margin-right:2px}
+  .podchip{
+    font-family:Jua, Pretendard, sans-serif; font-size:13px; padding:5px 9px; border-radius:16px; color:#20150a;
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);
+  }
+  .podchip.p1{background:linear-gradient(180deg,#ffcf8a,var(--p1))}
+  .podchip.p2{background:linear-gradient(180deg,#a9edf8,var(--p2))}
+  .podchip.empty{background:rgba(255,255,255,.06); color:var(--ink-dim); box-shadow:none}
+
+  .status{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+  .stat{background:rgba(0,0,0,.22); border-radius:13px; padding:9px 11px; border:1px solid rgba(217,199,155,.14)}
+  .stat .nm{font-family:Jua, Pretendard, sans-serif; font-size:13px; margin-bottom:2px}
+  .stat.p1 .nm{color:var(--p1)} .stat.p2 .nm{color:var(--p2)}
+  .stat .val{font-size:13px; color:var(--ink-soft); line-height:1.4}
+
+  .cup-wrap{display:flex; flex-direction:column; align-items:center; gap:10px}
+  .cup{
+    width:104px; height:104px; border-radius:16px 16px 26px 26px;
+    background:linear-gradient(180deg,#f0c27c,#c08b3f 70%,#96682b);
+    box-shadow:inset 0 6px 10px rgba(255,255,255,.28), inset 0 -8px 14px rgba(0,0,0,.28), 0 8px 18px rgba(0,0,0,.4);
+    display:flex; align-items:center; justify-content:center;
+    font-family:Jua, Pretendard, sans-serif; font-size:52px; color:#3a2410;
+    position:relative; overflow:hidden;
+  }
+  .cup::after{
+    content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(100deg, rgba(255,255,255,.10) 0 6px, transparent 6px 14px);
+  }
+  .cup.shaking{animation:shake .35s ease-in-out 3}
+  .cup.x{color:#7d1f10; background:linear-gradient(180deg,#ffb4a3,#e0563f 70%,#a83620)}
+  @keyframes shake{
+    0%,100%{transform:rotate(0)}
+    25%{transform:rotate(-7deg) translateX(-3px)}
+    75%{transform:rotate(7deg) translateX(3px)}
+  }
+  .dicebig{
+    font-family:Jua, Pretendard, sans-serif; font-size:86px; line-height:1.05; text-align:center;
+    padding:2px 0 6px; text-shadow:0 3px 0 rgba(0,0,0,.35);
+  }
+  .dicebig.x{color:var(--bad)}
+
+  .stones{display:grid; grid-template-columns:repeat(4,1fr); gap:9px; width:100%}
+  .stone{
+    aspect-ratio:1/1; min-height:60px; border-radius:50%;
+    font-family:Jua, Pretendard, sans-serif; font-size:26px; color:#20150a;
+    background:radial-gradient(circle at 34% 28%, #fbe0b3, #e2bd7f 65%, #c49a55);
+    border:none; box-shadow:0 4px 0 #9a7333, 0 7px 14px rgba(0,0,0,.3);
+    display:flex; align-items:center; justify-content:center; padding:0;
+    transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .stone:active{transform:translateY(3px); box-shadow:0 1px 0 #9a7333, 0 3px 7px rgba(0,0,0,.3)}
+  .stone.pick{outline:3px solid var(--brass); outline-offset:2px}
+
+  .say{text-align:center; color:var(--ink-soft); font-size:14.5px; line-height:1.5; margin:2px 0 10px}
+  .declared{font-family:Jua, Pretendard, sans-serif; font-size:19px; color:var(--ink); text-align:center; margin:2px 0 12px}
+  .res{
+    font-size:15px; line-height:1.6; text-align:center; color:var(--ink);
+    background:rgba(0,0,0,.2); border-radius:13px; padding:11px 12px; margin-top:10px;
+  }
+  .bigsay{font-family:Jua, Pretendard, sans-serif; font-size:30px; text-align:center; margin:6px 0 10px}
+  .dots{display:flex; justify-content:center; gap:6px; margin-top:6px}
+  .dot{width:8px; height:8px; border-radius:50%; background:rgba(217,199,155,.35)}
+  .foot{text-align:center; font-size:12px; color:var(--ink-dim); margin-top:4px; line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+  <h1>출렁다리 대결</h1>
+  <p class="sub">강 위 다리 8칸. 주사위는 나만 보고, 부른 숫자만 들려줘요.</p>
+
+  <!-- 입장 -->
+  <section id="entry" class="board-paper">
+    <button id="createBtn">방 만들기 (플레이어 1)</button>
+    <div class="row" style="margin-top:12px">
+      <input id="codeInput" inputmode="text" maxlength="5" placeholder="초대코드">
+      <button id="joinBtn" class="ghost" style="width:42%">입장</button>
+    </div>
+    <div style="margin-top:12px">
+      <button id="soloBtn" class="ghost">혼자 연습해 보기</button>
+    </div>
+    <div class="msg" id="entryErr"></div>
+  </section>
+
+  <!-- 대기실 -->
+  <section id="lobby" class="board-paper hidden">
+    <p class="sub" style="margin-bottom:6px">이 코드를 상대에게 알려 주세요</p>
+    <div class="codebox" id="codeShow">-----</div>
+    <a class="linkline" id="linkShow" href="#">같은 화면 주소 복사</a>
+    <div class="seats">
+      <div class="seat p1" id="seat1">플레이어 1</div>
+      <div class="seat p2" id="seat2">플레이어 2</div>
+    </div>
+    <div style="margin-top:14px">
+      <button id="startBtn" disabled>상대를 기다리는 중…</button>
+    </div>
+    <div class="msg" id="lobbyMsg"></div>
+  </section>
+
+  <!-- 판 -->
+  <section id="board" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+    <div class="board-paper">
+      <div class="turnline">
+        <span class="myname" id="meLabel">나: 플레이어 1</span>
+        <span class="who-turn" id="turnLabel">플레이어 1 차례</span>
+      </div>
+      <div class="bridge" id="bridge"></div>
+      <div class="pods" id="podline"></div>
+      <div class="status">
+        <div class="stat p1"><div class="nm">플레이어 1</div><div class="val" id="s1"></div></div>
+        <div class="stat p2"><div class="nm">플레이어 2</div><div class="val" id="s2"></div></div>
+      </div>
+    </div>
+
+    <div class="board-paper">
+      <div id="myTurnDeclare">
+        <div class="say" id="shakeHint">주사위 통을 흔들어 눈을 확인하세요</div>
+        <div class="cup-wrap">
+          <div class="cup" id="cupBox">?</div>
+          <button id="shakeBtn">통 흔들기</button>
+        </div>
+        <div id="numPick" class="hidden" style="margin-top:14px">
+          <div class="say" id="pickHint">부를 숫자를 고르세요</div>
+          <div class="stones">
+            <button class="stone" data-n="1">1</button>
+            <button class="stone" data-n="2">2</button>
+            <button class="stone" data-n="3">3</button>
+            <button class="stone" data-n="4">4</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="passBox" class="hidden">
+        <div class="say" id="passText"></div>
+        <button id="passBtn">준비됐어요</button>
+      </div>
+
+      <div id="theirTurnWaiting" class="hidden">
+        <div class="say" id="waitText">상대가 주사위를 보는 중…</div>
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>
+
+      <div id="respondBox" class="hidden">
+        <div class="declared" id="declaredText"></div>
+        <div class="row">
+          <button id="believeBtn">믿어요</button>
+          <button id="doubtBtn" class="doubt">의심!</button>
+        </div>
+      </div>
+
+      <div id="revealBox" class="hidden">
+        <div class="dicebig" id="revDice"></div>
+        <div class="res" id="revText"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section id="done" class="board-paper hidden">
+    <div class="bigsay" id="doneTitle">플레이어 1 승리!</div>
+    <div class="pods" id="donePod" style="justify-content:center"></div>
+    <div class="res" id="doneMsg"></div>
+    <button id="rematchBtn" style="margin-top:14px">한 판 더</button>
+  </section>
+
+  <p class="foot" id="footNote">두 사람 폰에서 같이 하려면 같은 초대코드로 들어오세요.</p>
+</main>
+
+<!-- ── 규칙 엔진 (순수 함수) ── -->
+<script id="rules">
+var RULES = (function(){
+  var BRIDGE = 8, RESERVE = 6, PODIUM_WIN = 3, REVEAL_SEC = 5;
+  var FACES = [1, 2, 3, 4, 'X', 'X'];
+
+  function roll(){ return FACES[Math.floor(Math.random() * FACES.length)]; }
+
+  function newGame(solo){
+    return {
+      phase: 'declare', turn: 1,
+      pos1: 0, pos2: 0, res1: RESERVE, res2: RESERVE,
+      pod1: [], pod2: [], die: roll(), declared: 0,
+      result: '', winner: 0, phaseAt: Date.now(), solo: !!solo
+    };
+  }
+
+  function pos(g, s){ return s === 1 ? g.pos1 : g.pos2; }
+  function res(g, s){ return s === 1 ? g.res1 : g.res2; }
+  function pod(g, s){ return s === 1 ? g.pod1 : g.pod2; }
+
+  function hasPawns(g, s){ return pos(g, s) >= 0 || res(g, s) > 0; }
+  function canPlay(g, s){ return pos(g, s) >= 0; }
+
+  function setPos(g, s, v){ if (s === 1) g.pos1 = v; else g.pos2 = v; }
+  function setRes(g, s, v){ if (s === 1) g.res1 = v; else g.res2 = v; }
+
+  function resetPawn(g, s){
+    if (res(g, s) > 0){ setRes(g, s, res(g, s) - 1); setPos(g, s, 0); }
+    else setPos(g, s, -1);
+  }
+
+  function advance(g, s, steps){
+    if (pos(g, s) < 0) return;
+    var newPos = pos(g, s) + steps;
+    if (newPos >= BRIDGE){
+      var n = g.pod1.length + g.pod2.length + 1;
+      if (s === 1) g.pod1.push(n); else g.pod2.push(n);
+      resetPawn(g, s);
+    } else setPos(g, s, newPos);
+  }
+
+  function podiumWinner(g){
+    if (g.pod1.length >= PODIUM_WIN) return 1;
+    if (g.pod2.length >= PODIUM_WIN) return 2;
+    var a = g.pod1.reduce(function(x, y){ return x + y; }, 0);
+    var b = g.pod2.reduce(function(x, y){ return x + y; }, 0);
+    if (a > b) return 1;
+    if (b > a) return 2;
+    return 0;
+  }
+
+  function openNextTurn(g, current){
+    var other = current === 1 ? 2 : 1;
+    if (!hasPawns(g, other)) other = current;
+    if (!hasPawns(g, 1) && !hasPawns(g, 2)){
+      g.phase = 'done';
+      g.winner = podiumWinner(g);
+      g.result = '남은 말이 없어 경기가 끝났습니다. 단상 점수 플레이어 1 '
+        + sum(g.pod1) + '점, 플레이어 2 ' + sum(g.pod2) + '점.';
+      return;
+    }
+    g.turn = other;
+    g.phase = 'declare';
+    g.declared = 0;
+    g.result = '';
+    g.die = canPlay(g, other) ? roll() : '';
+    g.phaseAt = Date.now();
+  }
+
+  function sum(a){ return a.reduce(function(x, y){ return x + y; }, 0); }
+
+  // 부르기: 나온 눈이 숫자면 그대로, X면 1~4 중 아무거나
+  function declare(g, seat, num){
+    if (g.phase !== 'declare') return { ok: false, error: 'not_now' };
+    if (g.turn !== seat) return { ok: false, error: 'not_turn' };
+    if ([1, 2, 3, 4].indexOf(num) < 0) return { ok: false, error: 'bad_num' };
+    if (String(g.die).match(/^[1-4]$/) && Number(g.die) !== num) return { ok: false, error: 'must_tell_truth' };
+    g.declared = num;
+    g.phase = 'respond';
+    g.phaseAt = Date.now();
+    return { ok: true };
+  }
+
+  // 대답: 믿음 / 의심
+  function respond(g, doubt){
+    if (g.phase !== 'respond') return { ok: false, error: 'not_now' };
+    var declarer = g.turn;
+    var doubter = declarer === 1 ? 2 : 1;
+    var actual = String(g.die).match(/^[1-4]$/) ? Number(g.die) : null;
+    var declared = g.declared;
+    var truthful = actual !== null && actual === declared;
+
+    if (!doubt){
+      advance(g, declarer, declared);
+      g.result = '믿었습니다. 플레이어 ' + declarer + ', ' + declared + '칸 전진.';
+    } else {
+      // 의심해도 부른 숫자만큼은 먼저 전진한다 (X면 0칸)
+      advance(g, declarer, actual !== null ? declared : 0);
+      if (truthful){
+        resetPawn(g, doubter);
+        g.result = '의심은 틀렸습니다! 플레이어 ' + declarer + '는 진실(' + declared
+          + ')을 말했고 그대로 전진. 의심한 플레이어 ' + doubter + '의 말이 늪으로 빠졌습니다.';
+      } else {
+        resetPawn(g, declarer);
+        g.result = '출렁! 플레이어 ' + declarer + '의 거짓말(' + declared + '), 주사위는 '
+          + (actual === null ? 'X' : actual) + '였습니다. 플레이어 ' + declarer + '의 말이 늪으로 빠졌습니다.';
+      }
+    }
+
+    if (g.pod1.length >= PODIUM_WIN) g.winner = 1;
+    else if (g.pod2.length >= PODIUM_WIN) g.winner = 2;
+
+    g.phase = 'reveal';
+    g.phaseAt = Date.now();
+    return { ok: true, winner: g.winner };
+  }
+
+  return {
+    BRIDGE: BRIDGE, RESERVE: RESERVE, PODIUM_WIN: PODIUM_WIN, REVEAL_SEC: REVEAL_SEC,
+    roll: roll, newGame: newGame, declare: declare, respond: respond,
+    openNextTurn: openNextTurn, advance: advance, resetPawn: resetPawn,
+    hasPawns: hasPawns, canPlay: canPlay, podiumWinner: podiumWinner, sum: sum
+  };
+})();
+</script>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var RELAY = 'https://ntfy.sh';
+  var TOPIC = 'chulreongdari-';
+
+  var code = '';
+  var seat = 1;
+  var solo = false;
+  var game = null;
+  var die = '';          // 이번 차례 내가 본 주사위 눈
+  var shook = false;
+  var sig = '';          // 차례 표시 (주사위 새로 볼 때 초기화)
+  var streams = [];
+  var seen = 0;          // 받은 상태 번호
+  var isHost = false;
+  var hostAlive = 0;
+  var passed = false;    // 연습 모드에서 화면 넘김 확인
+  var statusAt = Date.now();
+
+  // ── 통신 (공개 중계) ──
+  function topicOf(c, suffix){ return TOPIC + c + suffix; }
+
+  function publish(topic, obj){
+    return fetch(RELAY + '/' + topic, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(obj)
+    }).catch(function(){});
+  }
+
+  function listen(topic, onMsg){
+    try {
+      var es = new EventSource(RELAY + '/' + topic + '/sse');
+      es.onmessage = function(ev){
+        try {
+          var d = JSON.parse(ev.data);
+          if (d && d.event === 'message' && d.message) onMsg(JSON.parse(d.message));
+        } catch (e) {}
+      };
+      streams.push(es);
+      return es;
+    } catch (e) { return null; }
+  }
+
+  function closeStreams(){
+    streams.forEach(function(es){ try { es.close(); } catch (e) {} });
+    streams = [];
+  }
+
+  // ── 화면 ──
+  function show(id){
+    ['entry','lobby','board','done'].forEach(function(x){ $(x).classList.toggle('hidden', x !== id); });
+  }
+
+  function setErr(text){
+    $('entryErr').textContent = text || '';
+    $('entryErr').classList.toggle('err', !!text);
+  }
+
+  function drawBridge(){
+    var el = $('bridge');
+    el.innerHTML = '';
+    for (var i = 0; i < RULES.BRIDGE; i++){
+      var t = document.createElement('div');
+      t.className = 'plank' + (i === RULES.BRIDGE - 1 ? ' goal' : '');
+      t.innerHTML = '<span class="num">' + (i + 1) + '</span>';
+      if (game.pos1 === i) t.innerHTML += '<div class="pawn p1"></div>';
+      if (game.pos2 === i) t.innerHTML += '<div class="pawn p2"></div>';
+      el.appendChild(t);
+    }
+  }
+
+  function drawPods(el, p1, p2){
+    el.innerHTML = '';
+    var all = [];
+    p1.forEach(function(n){ all.push([n, 1]); });
+    p2.forEach(function(n){ all.push([n, 2]); });
+    all.sort(function(a, b){ return a[0] - b[0]; });
+    if (!all.length){ el.innerHTML = '<span class="podchip empty">단상이 비어 있어요</span>'; return; }
+    all.forEach(function(item){
+      var c = document.createElement('div');
+      c.className = 'podchip p' + item[1];
+      c.textContent = item[0] + '번 · P' + item[1];
+      el.appendChild(c);
+    });
+  }
+
+  function sideText(p, r){
+    return (p < 0 ? '다리에 말 없음' : '다리 ' + (p + 1) + '칸') + '<br>남은 말 ' + r + '개';
+  }
+
+  function myTurn(){
+    if (!game) return false;
+    return solo || game.turn === seat;
+  }
+
+  function render(){
+    if (!game){ show('entry'); return; }
+
+    if (game.phase === 'lobby'){
+      show('lobby');
+      $('codeShow').textContent = code;
+      $('seat1').classList.toggle('on', !!game.hasP1);
+      $('seat2').classList.toggle('on', !!game.hasP2);
+      var both = game.hasP1 && game.hasP2;
+      var mine = game.myTurn;
+      var btn = $('startBtn');
+      btn.disabled = !(both ? mine : (solo || mine));
+      btn.textContent = both ? '둘 다 왔어요! 시작하기' : '상대를 기다리는 중…';
+      $('linkShow').textContent = '주소: ' + location.origin + location.pathname + '?code=' + code;
+      return;
+    }
+
+    if (game.phase === 'done'){
+      show('done');
+      $('doneTitle').textContent = game.winner ? ('플레이어 ' + game.winner + ' 승리!') : '무승부!';
+      drawPods($('donePod'), game.pod1, game.pod2);
+      $('doneMsg').textContent = game.result || '';
+      return;
+    }
+
+    show('board');
+    var turnMine = myTurn();
+
+    $('meLabel').textContent = solo ? '연습 모드' : ('나: 플레이어 ' + seat);
+    var tl = $('turnLabel');
+    tl.className = 'who-turn p' + game.turn;
+    tl.textContent = '플레이어 ' + game.turn + ' 차례';
+
+    drawBridge();
+    drawPods($('podline'), game.pod1, game.pod2);
+    $('s1').innerHTML = sideText(game.pos1, game.res1);
+    $('s2').innerHTML = sideText(game.pos2, game.res2);
+
+    var curSig = game.turn + ':' + game.phaseAt + ':' + game.phase;
+    if (sig !== curSig){ sig = curSig; shook = false; if (game.phase === 'declare') die = ''; passed = false; }
+
+    var showPass = solo && game.phase === 'declare' && !passed;
+    var showDeclare = game.phase === 'declare' && turnMine && !showPass;
+    var showWaiting = !solo && !turnMine && (game.phase === 'declare' || game.phase === 'respond');
+    var showRespond = (solo || !turnMine) && game.phase === 'respond';
+
+    $('passBox').classList.toggle('hidden', !showPass);
+    $('myTurnDeclare').classList.toggle('hidden', !showDeclare);
+    $('theirTurnWaiting').classList.toggle('hidden', !showWaiting);
+    $('respondBox').classList.toggle('hidden', !showRespond);
+
+    if (showPass){
+      $('passText').innerHTML = '<b>플레이어 ' + game.turn + '</b> 차례입니다. 폰을 그 사람에게 넘겨 주세요.';
+    }
+
+    if (showDeclare){
+      var isX = die === 'X';
+      $('cupBox').textContent = shook ? (die || '?') : '?';
+      $('cupBox').className = 'cup' + (shook && isX ? ' x' : '');
+      $('shakeBtn').classList.toggle('hidden', shook);
+      $('shakeHint').textContent = shook
+        ? (isX ? 'X가 나왔어요! 1~4 중 아무거나 불러도 됩니다' : '나온 눈을 그대로 불러야 해요')
+        : '주사위 통을 흔들어 눈을 확인하세요';
+      $('pickHint').textContent = isX ? '거짓말해도 됩니다. 숫자를 고르세요' : '아래 숫자를 눌러 부르세요';
+      var stones = document.querySelectorAll('.stone');
+      for (var i = 0; i < stones.length; i++){
+        var n = stones[i].getAttribute('data-n');
+        stones[i].classList.toggle('hidden', !isX && n !== String(die));
+      }
+      $('numPick').classList.toggle('hidden', !shook);
+    }
+
+    if (showWaiting){
+      $('waitText').textContent = game.phase === 'respond'
+        ? '상대가 대답을 고르는 중…'
+        : '플레이어 ' + game.turn + '가 주사위를 보는 중…';
+    }
+
+    if (showRespond){
+      var who = solo ? ('플레이어 ' + game.turn) : '상대가';
+      $('declaredText').textContent = who + ' "' + game.declared + '"을(를) 불렀습니다';
+    }
+
+    $('revealBox').classList.toggle('hidden', game.phase !== 'reveal');
+    if (game.phase === 'reveal'){
+      var a = game.actual === '' || game.actual === undefined ? '' : game.actual;
+      $('revDice').textContent = a === '' ? '?' : a;
+      $('revDice').className = 'dicebig' + (a === 'X' ? ' x' : '');
+      $('revText').textContent = game.result;
+    }
+  }
+
+  // ── 호스트(플레이어 1) ──
+  function hostPublish(){
+    if (!isHost || !game) return;
+    var view = {
+      phase: game.phase, turn: game.turn,
+      pos1: game.pos1, pos2: game.pos2, res1: game.res1, res2: game.res2,
+      pod1: game.pod1, pod2: game.pod2, declared: game.declared,
+      result: game.result, winner: game.winner, phaseAt: game.phaseAt,
+      hasP1: true, hasP2: game.hasP2, actual: game.phase === 'reveal' ? game.die : ''
+    };
+    seen += 1;
+    publish(topicOf(code, '-s'), { seq: seen, view: view });
+  }
+
+  function sendDie(){
+    // 상대(플레이어 2)가 부를 차례면 그 사람에게만 눈을 보낸다
+    if (!isHost || solo || !game) return;
+    if (game.turn === 2 && game.phase === 'declare'){
+      publish(topicOf(code, '-d2'), { seq: seen, die: game.die });
+    }
+  }
+
+  function hostApply(act){
+    if (!game) return;
+    var r;
+    if (act.type === 'join'){
+      if (game.phase !== 'lobby') { /* 이미 시작됨 */ }
+      game.hasP2 = true;
+      hostPublish();
+      return;
+    }
+    if (act.type === 'sync'){
+      hostPublish();
+      sendDie();
+      return;
+    }
+    if (act.type === 'start'){
+      if (game.phase === 'lobby'){
+        game = RULES.newGame(false);
+        game.hasP1 = true; game.hasP2 = true; game.phase = 'declare';
+        hostPublish();
+        sendDie();
+        render();
+      }
+      return;
+    }
+    if (act.type === 'declare'){
+      r = RULES.declare(game, act.seat, act.num);
+      if (r.ok){
+        hostPublish();
+        sendDie();
+        render();
+      }
+      return;
+    }
+    if (act.type === 'respond'){
+      r = RULES.respond(game, !!act.doubt);
+      if (r.ok){
+        hostPublish();
+        render();
+        statusAt = Date.now();
+      }
+      return;
+    }
+    if (act.type === 'rematch'){
+      if (game.phase === 'done'){
+        var wasSolo = game.solo;
+        game = RULES.newGame(wasSolo);
+        game.hasP1 = true; game.hasP2 = true;
+        shaAll();
+        hostPublish();
+        sendDie();
+        render();
+      }
+      return;
+    }
+  }
+
+  function shaAll(){ /* 자리표시: 상태 번호만 초기화 */ }
+
+  function hostGo(act){
+    if (isHost) hostApply(act);
+    else publish(topicOf(code, '-a'), { act: act });
+  }
+
+  // ── 게스트(플레이어 2) ──
+  function onState(msg){
+    if (!msg || !msg.view) return;
+    if (msg.seq && msg.seq <= seen) return;
+    seen = msg.seq || 0;
+    var v = msg.view;
+    game = {
+      phase: v.phase, turn: v.turn, pos1: v.pos1, pos2: v.pos2, res1: v.res1, res2: v.res2,
+      pod1: v.pod1 || [], pod2: v.pod2 || [], declared: v.declared, result: v.result,
+      winner: v.winner, phaseAt: v.phaseAt, actual: v.actual,
+      hasP1: v.hasP1, hasP2: v.hasP2, myTurn: v.turn === seat, solo: false
+    };
+    render();
+  }
+
+  // ── 연습 모드 ──
+  function startSolo(){
+    solo = true; isHost = false; code = '연습';
+    game = RULES.newGame(true);
+    game.hasP1 = true; game.hasP2 = true;
+    render();
+  }
+
+  // ── 진행 ──
+  function tick(){
+    if (!game) return;
+    if (game.phase === 'reveal' && isHost){
+      if (Date.now() - game.phaseAt >= RULES.REVEAL_SEC * 1000){
+        RULES.openNextTurn(game, game.turn);
+        hostPublish();
+        sendDie();
+        render();
+      }
+    } else if (game.phase === 'reveal' && solo){
+      if (Date.now() - game.phaseAt >= RULES.REVEAL_SEC * 1000){
+        RULES.openNextTurn(game, game.turn);
+        render();
+      }
+    }
+  }
+
+  // ── 만들기 / 입장 ──
+  function makeCode(){
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var c = '';
+    for (var i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)];
+    return c;
+  }
+
+  function createRoom(){
+    code = makeCode();
+    isHost = true; seat = 1; solo = false;
+    game = { phase: 'lobby', hasP1: true, hasP2: false, myTurn: true, pod1: [], pod2: [], pos1: 0, pos2: 0 };
+    history.replaceState(null, '', '?code=' + code);
+    listen(topicOf(code, '-a'), function(msg){
+      if (msg && msg.act) hostApply(msg.act);
+    });
+    setErr('');
+    render();
+  }
+
+  function joinRoom(){
+    var c = ($('codeInput').value || '').trim().toUpperCase();
+    setErr('');
+    if (c.length !== 5){ setErr('코드 5자를 넣어 주세요.'); return; }
+    code = c; isHost = false; seat = 2; solo = false;
+    history.replaceState(null, '', '?code=' + code);
+    listen(topicOf(code, '-s'), onState);
+    listen(topicOf(code, '-d2'), function(msg){
+      if (msg && msg.die && game && game.turn === 2 && game.phase === 'declare'){
+        die = msg.die;
+        if (msg.seq) dieSeq = msg.seq;
+        render();
+      }
+    });
+    game = { phase: 'lobby', hasP1: true, hasP2: true, myTurn: false, pod1: [], pod2: [], pos1: 0, pos2: 0 };
+    render();
+    hostGo({ type: 'join' });
+    setTimeout(function(){ hostGo({ type: 'sync' }); }, 700);
+    setTimeout(function(){ hostGo({ type: 'sync' }); }, 2000);
+  }
+
+  // ── 버튼 ──
+  $('createBtn').addEventListener('click', createRoom);
+  $('joinBtn').addEventListener('click', joinRoom);
+  $('soloBtn').addEventListener('click', startSolo);
+  $('codeInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') joinRoom(); });
+  $('codeInput').addEventListener('input', function(e){ e.target.value = e.target.value.toUpperCase(); });
+
+  $('startBtn').addEventListener('click', function(){
+    if (solo) return;
+    if (isHost){
+      hostApply({ type: 'start' });
+    } else {
+      hostGo({ type: 'start' });
+    }
+  });
+
+  $('shakeBtn').addEventListener('click', function(){
+    $('cupBox').classList.add('shaking');
+    var btn = this;
+    btn.disabled = true;
+    setTimeout(function(){
+      if (solo){
+        die = game.die;
+        shook = true;
+        render();
+      } else if (isHost){
+        die = game.die;
+        shook = true;
+        render();
+      } else {
+        // 게스트: 상대(호스트)에게 눈을 다시 달라고 한 번 더 요청
+        hostGo({ type: 'sync' });
+        shook = true;
+        $('shakeBtn').disabled = false;
+        render();
+      }
+      $('cupBox').classList.remove('shaking');
+      btn.disabled = false;
+    }, 900);
+  });
+
+  document.querySelectorAll('.stone').forEach(function(b){
+    b.addEventListener('click', function(){
+      var n = parseInt(b.getAttribute('data-n'), 10);
+      if (solo){
+        var r = RULES.declare(game, game.turn, n);
+        if (!r.ok) return;
+        render();
+      } else if (isHost){
+        hostApply({ type: 'declare', seat: 1, num: n });
+      } else {
+        hostGo({ type: 'declare', seat: 2, num: n });
+      }
+    });
+  });
+
+  $('believeBtn').addEventListener('click', function(){
+    if (solo){ RULES.respond(game, false); render(); }
+    else if (isHost) hostApply({ type: 'respond', doubt: false });
+    else hostGo({ type: 'respond', doubt: false });
+  });
+
+  $('doubtBtn').addEventListener('click', function(){
+    if (solo){ RULES.respond(game, true); render(); }
+    else if (isHost) hostApply({ type: 'respond', doubt: true });
+    else hostGo({ type: 'respond', doubt: true });
+  });
+
+  $('passBtn').addEventListener('click', function(){ passed = true; render(); });
+
+  $('rematchBtn').addEventListener('click', function(){
+    if (solo){
+      game = RULES.newGame(true);
+      game.hasP1 = true; game.hasP2 = true;
+      render();
+    } else if (isHost){
+      hostApply({ type: 'rematch' });
+    } else {
+      hostGo({ type: 'rematch' });
+    }
+  });
+
+  $('linkShow').addEventListener('click', function(e){
+    e.preventDefault();
+    var url = location.origin + location.pathname + '?code=' + code;
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){
+        $('lobbyMsg').textContent = '주소를 복사했어요.';
+      }).catch(function(){ $('lobbyMsg').textContent = url; });
+    } else {
+      $('lobbyMsg').textContent = url;
+    }
+  });
+
+  var dieSeq = 0;
+
+  // 주소에 코드가 있으면 바로 입장 화면
+  (function init(){
+    var params = new URLSearchParams(location.search);
+    var c = (params.get('code') || '').toUpperCase();
+    if (c && c.length === 5){
+      $('codeInput').value = c;
+      joinRoom();
+    } else show('entry');
+    setInterval(tick, 1000);
+    setInterval(function(){ if (game && game.phase === 'reveal') render(); }, 1000);
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'visible' && !isHost && code && code !== '연습') hostGo({ type: 'sync' });
+    });
+  })();
+})();
+</script>
+</body>
+</html>
