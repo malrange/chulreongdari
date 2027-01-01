@@ -461,12 +461,14 @@ var RULES = (function(){
   // ── 통신 (공개 중계) ──
   function topicOf(c, suffix){ return TOPIC + c + suffix; }
 
+  var relayState = '';
   function publish(topic, obj){
     return fetch(RELAY + '/' + topic, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify(obj)
-    }).catch(function(){});
+    }).then(function(r){ relayState = r.ok ? 'ok' : 'fail'; return r; })
+      .catch(function(){ relayState = 'fail'; });
   }
 
   function listen(topic, onMsg){
@@ -544,10 +546,11 @@ var RULES = (function(){
       $('seat1').classList.toggle('on', !!game.hasP1);
       $('seat2').classList.toggle('on', !!game.hasP2);
       var both = game.hasP1 && game.hasP2;
-      var mine = game.myTurn;
       var btn = $('startBtn');
-      btn.disabled = !(both ? mine : (solo || mine));
+      btn.disabled = !both;
       btn.textContent = both ? '둘 다 왔어요! 시작하기' : '상대를 기다리는 중…';
+      $('lobbyMsg').textContent = relayState === 'ok' ? '연결됨'
+        : (relayState === 'fail' ? '연결이 안 돼요. 이 화면을 새로고침해 주세요.' : '연결 중…');
       $('linkShow').textContent = '주소: ' + location.origin + location.pathname + '?code=' + code;
       return;
     }
@@ -656,6 +659,7 @@ var RULES = (function(){
       if (game.phase !== 'lobby') { /* 이미 시작됨 */ }
       game.hasP2 = true;
       hostPublish();
+      render();
       return;
     }
     if (act.type === 'sync'){
@@ -736,8 +740,14 @@ var RULES = (function(){
   }
 
   // ── 진행 ──
+  var lastBeat = 0;
   function tick(){
     if (!game) return;
+    if (isHost && game.phase === 'lobby' && Date.now() - lastBeat > 2500){
+      lastBeat = Date.now();
+      hostPublish();
+      render();
+    }
     if (game.phase === 'reveal' && isHost){
       if (Date.now() - game.phaseAt >= RULES.REVEAL_SEC * 1000){
         RULES.openNextTurn(game, game.turn);
