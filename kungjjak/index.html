@@ -1,0 +1,3292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>둘이서 쿵짝! — 온라인 2인</title>
+<style>
+  :root {
+    --bg: #fff5e6;
+    --bg-check: #fde8cd;
+    --surface: #ffffff;
+    --surface-soft: #fff9f0;
+    --ink: #3b2618;
+    --ink-muted: #7d5b44;
+    --accent-a: #ff6b6b;     /* P1 coral */
+    --accent-a-dark: #c94444;
+    --accent-b: #38a3a5;     /* P2 teal */
+    --accent-b-dark: #227073;
+    --gold: #ffb703;
+    --gold-dark: #cc8a00;
+    --shield: #7c6cf6;
+    --danger: #e63946;
+    --ok: #2a9d8f;
+    --border: #3b2618;
+    --shadow: 0 5px 0 #3b2618;
+    --shadow-sm: 0 3px 0 #3b2618;
+    --canvas-bg: #fffdf8;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1f1722;
+      --bg-check: #281e2c;
+      --surface: #2f2334;
+      --surface-soft: #261c2a;
+      --ink: #fff2e6;
+      --ink-muted: #c8b0a0;
+      --accent-a: #ff7b7b;
+      --accent-a-dark: #b93b3b;
+      --accent-b: #4ecdc4;
+      --accent-b-dark: #288982;
+      --gold: #ffc947;
+      --gold-dark: #b88200;
+      --shield: #9c8fff;
+      --danger: #e63946;
+      --ok: #2a9d8f;
+      --border: #f0d7c0;
+      --shadow: 0 5px 0 #0d0810;
+      --shadow-sm: 0 3px 0 #0d0810;
+      --canvas-bg: #18111c;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(45deg, var(--bg-check) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--bg-check) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--bg-check) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--bg-check) 75%);
+    background-size: 36px 36px;
+    background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    min-height: 100dvh;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  h1, h2, h3, .display-font {
+    font-family: Jua, Pretendard, sans-serif;
+    margin: 0;
+    font-weight: 400;
+  }
+
+  .hidden { display: none !important; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand h1 {
+    font-size: 28px;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    border: 2.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: transform 0.08s, box-shadow 0.08s;
+    font-family: inherit;
+  }
+
+  .icon-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--border);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 3px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    padding: 18px;
+    min-width: 0;
+  }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .screen.active {
+    display: flex;
+  }
+
+  /* Home Screen */
+  .hero-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    padding: 20px 16px;
+  }
+
+  .hero-svg {
+    width: 120px;
+    height: 84px;
+  }
+
+  .hero-banner p {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .mode-btn {
+    width: 100%;
+    border: 3px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink);
+    background: var(--surface);
+    font-family: inherit;
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+
+  .mode-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--border);
+  }
+
+  .mode-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+
+  .mode-btn.coop {
+    background: linear-gradient(135deg, #ffe0e0 0%, #fff0d8 100%);
+  }
+
+  .mode-btn.tele {
+    background: linear-gradient(135deg, #d7f3f2 0%, #eef0ff 100%);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .mode-btn.coop {
+      background: linear-gradient(135deg, #4f2c33 0%, #443124 100%);
+    }
+    .mode-btn.tele {
+      background: linear-gradient(135deg, #214245 0%, #312c50 100%);
+    }
+  }
+
+  .mode-badge {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    border: 2.5px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+
+  .mode-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mode-info h2 {
+    font-size: 22px;
+    margin-bottom: 3px;
+  }
+
+  .mode-info p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    line-height: 1.4;
+  }
+
+  /* Online card */
+  .online-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .online-title {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 21px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .online-note {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+
+  .join-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .code-input {
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    border-radius: 14px;
+    border: 2.5px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--ink);
+    text-align: center;
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 24px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    padding: 0 6px;
+  }
+
+  .code-input:focus { outline: none; border-color: var(--accent-b); }
+  .code-input::placeholder { font-size: 15px; letter-spacing: 0; opacity: 0.6; }
+  .code-input.shake { animation: shake 0.3s; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  .btn-sm {
+    min-height: 48px;
+    font-size: 18px;
+  }
+
+  .primary-btn {
+    width: 100%;
+    min-height: 50px;
+    border-radius: 16px;
+    border: 3px solid var(--border);
+    background: var(--gold);
+    color: #3b2618;
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 20px;
+    box-shadow: 0 4px 0 var(--gold-dark), 0 6px 0 var(--border);
+    cursor: pointer;
+    transition: transform 0.06s, box-shadow 0.06s;
+    padding: 0 10px;
+  }
+
+  .primary-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--border);
+  }
+
+  .primary-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .secondary-btn {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 14px;
+    border: 2.5px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    padding: 0 10px;
+  }
+
+  .secondary-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--border);
+  }
+
+  .join-btn {
+    width: auto;
+    flex-shrink: 0;
+    padding: 0 16px;
+  }
+
+  .mini-btn {
+    padding: 6px 12px;
+    border-radius: 99px;
+    border: 2px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    font-family: inherit;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+  }
+
+  .mini-btn:active {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+
+  .record-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .record-box {
+    background: var(--surface-soft);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+
+  .record-box .label {
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+
+  .record-box .val {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 22px;
+    margin-top: 2px;
+  }
+
+  /* Lobby */
+  .lobby-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    text-align: center;
+  }
+
+  .role-chip {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 99px;
+    border: 2px solid var(--border);
+    font-weight: 800;
+    font-size: 13px;
+    color: #ffffff;
+  }
+
+  .role-chip.p1 { background: var(--accent-a); }
+  .role-chip.p2 { background: var(--accent-b); }
+
+  .code-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .code-big {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 46px;
+    letter-spacing: 7px;
+    line-height: 1;
+    padding-left: 7px;
+  }
+
+  .seats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .seat {
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    background: var(--surface-soft);
+    color: var(--ink-muted);
+    opacity: 0.55;
+  }
+
+  .seat.on { opacity: 1; color: var(--ink); }
+  .seat.p1.on { border-color: var(--accent-a); }
+  .seat.p2.on { border-color: var(--accent-b); }
+
+  .seat small {
+    display: block;
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .conn-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .conn-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+  }
+
+  .conn-detail {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+    word-break: break-all;
+  }
+
+  .conn-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: #b9a99c;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+
+  .conn-dot.ok { background: #2a9d8f; }
+  .conn-dot.warn { background: #ffb703; }
+  .conn-dot.bad { background: #e63946; }
+  .conn-dot.idle { background: #b9a99c; }
+
+  .net-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+  }
+
+  .net-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .wait-line {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  /* Co-op Arcade Screen */
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 3px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+    padding: 8px 12px;
+  }
+
+  .hud-score {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  .hud-sub {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .hud-hearts {
+    display: flex;
+    gap: 4px;
+    font-size: 20px;
+    justify-content: center;
+  }
+
+  .hud-right {
+    text-align: right;
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 290px;
+    max-height: 52vh;
+    background: var(--canvas-bg);
+    border: 3px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .stage-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(59, 38, 24, 0.55);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .stage-overlay.hidden {
+    display: none;
+  }
+
+  .overlay-box {
+    background: var(--surface);
+    border: 3px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+    text-align: center;
+    width: 100%;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .overlay-box h2 {
+    font-size: 26px;
+  }
+
+  .overlay-box p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+
+  .shield-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    padding: 0 4px;
+  }
+
+  .meter {
+    flex: 1;
+    height: 10px;
+    border-radius: 99px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--shield);
+    transition: width 0.1s linear;
+  }
+
+  .press-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .press-chip {
+    flex: 1;
+    max-width: 172px;
+    text-align: center;
+    padding: 7px 10px;
+    border-radius: 99px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    transition: background 0.08s, color 0.08s, transform 0.08s;
+  }
+
+  .press-chip.p1.on { background: var(--accent-a); color: #ffffff; transform: scale(1.04); }
+  .press-chip.p2.on { background: var(--accent-b); color: #ffffff; transform: scale(1.04); }
+
+  .press-hint {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin: -4px 0 0;
+    min-height: 14px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+
+  .controls.online {
+    grid-template-columns: 1fr;
+  }
+
+  .controls.online .pad-btn {
+    min-height: 132px;
+    font-size: 27px;
+  }
+
+  .controls.online .pad-btn small {
+    font-size: 14px;
+  }
+
+  .pad-btn {
+    min-height: 92px;
+    border-radius: 22px;
+    border: 3px solid var(--border);
+    color: #ffffff;
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+    transition: transform 0.05s, box-shadow 0.05s, filter 0.05s;
+    padding: 4px;
+  }
+
+  .pad-btn.p1 {
+    background: var(--accent-a);
+    box-shadow: 0 6px 0 var(--accent-a-dark), 0 8px 0 var(--border);
+  }
+
+  .pad-btn.p2 {
+    background: var(--accent-b);
+    box-shadow: 0 6px 0 var(--accent-b-dark), 0 8px 0 var(--border);
+  }
+
+  .pad-btn.pressed {
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 var(--border);
+    filter: brightness(1.06);
+  }
+
+  .pad-btn small {
+    font-family: Pretendard, sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    opacity: 0.92;
+  }
+
+  /* Telepathy Screen */
+  .tele-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface-soft);
+  }
+
+  .dot.hit { background: var(--accent-a); }
+  .dot.miss { background: var(--ink-muted); opacity: 0.45; }
+  .dot.cur { background: var(--gold); }
+
+  .tele-question {
+    text-align: center;
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .tele-turn {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 99px;
+    border: 2px solid var(--border);
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .tele-turn.p1 { background: var(--accent-a); }
+  .tele-turn.p2 { background: var(--accent-b); }
+  .tele-turn.both { background: var(--shield); }
+
+  .tele-question h2 {
+    font-size: 25px;
+    line-height: 1.35;
+  }
+
+  .tele-pick-status {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    margin: 0;
+    min-height: 18px;
+  }
+
+  .tele-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .choice-btn {
+    min-height: 78px;
+    padding: 12px 10px;
+    border-radius: 18px;
+    border: 3px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.06s, box-shadow 0.06s;
+  }
+
+  .choice-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--border);
+  }
+
+  .choice-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .choice-btn.picked {
+    opacity: 1;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px var(--gold-dark), var(--shadow-sm);
+  }
+
+  .choice-btn .emoji { font-size: 24px; }
+
+  .tele-reveal {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .match-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .pick-card {
+    border: 2.5px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    background: var(--surface-soft);
+  }
+
+  .pick-card .who {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .pick-card .what {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 20px;
+    margin-top: 4px;
+  }
+
+  .match-banner {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 28px;
+    padding: 6px;
+  }
+
+  .match-banner.hit { color: var(--accent-a); }
+  .match-banner.miss { color: var(--ink-muted); }
+
+  .hint-line {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 800;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 99px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 50;
+    max-width: 86vw;
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="brand">
+      <button id="backBtn" class="icon-btn" aria-label="뒤로 가기" style="display:none;">←</button>
+      <h1 id="pageTitle">둘이서 쿵짝!</h1>
+    </div>
+    <button id="soundBtn" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <section id="homeScreen" class="screen active">
+    <div class="card hero-banner">
+      <svg class="hero-svg" viewBox="0 0 120 84" fill="none" aria-hidden="true">
+        <path d="M40 24C40 16 49 12 60 12C71 12 80 16 80 24" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <path d="M22 44H98L89 76H31L22 44Z" fill="#FFB703" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M36 44L41 76M60 44V76M84 44L79 76" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="18" y="38" width="84" height="10" rx="5" fill="#FF6B6B" stroke="currentColor" stroke-width="3"/>
+        <path d="M45 27C45 23 41 21 38 24C35 21 31 23 31 27C31 32 38 35 38 35C38 35 45 32 45 27Z" fill="#FF6B6B" stroke="currentColor" stroke-width="2"/>
+        <path d="M89 27C89 23 85 21 82 24C79 21 75 23 75 27C75 32 82 35 82 35C82 35 89 32 89 27Z" fill="#38A3A5" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <p>폰 하나를 같이 잡거나, 각자 폰으로 온라인에서 만나요!<br>둘의 호흡을 맞춰 최고 기록에 도전해 보세요.</p>
+    </div>
+
+    <div class="card online-card">
+      <div class="online-title">🌐 온라인으로 함께 하기</div>
+      <p class="online-note">한 명이 방을 만들면 <b>5자리 초대 코드</b>가 나와요. 다른 폰에서 코드를 넣거나 링크를 열면 바로 이어져요.<br><b>방 만든 사람 = 플레이어 1(왼쪽)</b> · <b>코드로 들어온 사람 = 플레이어 2(오른쪽)</b></p>
+      <button id="createRoomBtn" class="primary-btn btn-sm">방 만들기 (플레이어 1 · 왼쪽)</button>
+      <div class="join-row">
+        <input id="codeInput" class="code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="코드 5자리" aria-label="초대 코드 5자리">
+        <button id="joinRoomBtn" class="secondary-btn join-btn">코드로 입장</button>
+      </div>
+      <p class="online-note">코드로 들어가는 사람은 <b>플레이어 2(오른쪽)</b>가 돼요.</p>
+    </div>
+
+    <button id="goCoopBtn" class="mode-btn coop">
+      <div class="mode-badge">🧺</div>
+      <div class="mode-info">
+        <h2>둘이서 한바구니</h2>
+        <p>같은 폰에서 같이 하기 · 혼자 연습!<br>왼쪽·오른쪽 버튼으로 바구니를 같이 움직이고, 동시에 누르면 무적 하트 쉴드 ✨</p>
+      </div>
+    </button>
+
+    <button id="goTeleBtn" class="mode-btn tele">
+      <div class="mode-badge">💗</div>
+      <div class="mode-info">
+        <h2>텔레파시 5문제</h2>
+        <p>같은 폰에서 번갈아 몰래 골라 동시에 공개!<br>우리 둘이 얼마나 통하는지 바로 확인해요.</p>
+      </div>
+    </button>
+
+    <div class="record-strip">
+      <div class="record-box">
+        <div class="label">한바구니 최고 기록</div>
+        <div class="val" id="homeBestCoop">0점</div>
+      </div>
+      <div class="record-box">
+        <div class="label">텔레파시 최고</div>
+        <div class="val" id="homeBestTele">0 / 5</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOBBY SCREEN -->
+  <section id="lobbyScreen" class="screen">
+    <div class="card lobby-card">
+      <div id="lobbyRole" class="role-chip p1">나: 플레이어 1 · 왼쪽 담당</div>
+      <div class="code-label">초대 코드</div>
+      <div id="lobbyCode" class="code-big">-----</div>
+      <div class="seats">
+        <div id="seatP1" class="seat p1">플레이어 1<small>왼쪽 · 방장</small></div>
+        <div id="seatP2" class="seat p2">플레이어 2<small>오른쪽</small></div>
+      </div>
+      <button id="copyLinkBtn" class="secondary-btn">초대 링크 복사</button>
+    </div>
+
+    <div class="card conn-card">
+      <div class="conn-line"><span id="lobbyDot" class="conn-dot idle"></span><span id="lobbyConnText">상대를 기다리는 중…</span></div>
+      <p class="conn-detail" id="lobbyConnDetail">초대 코드나 링크를 상대에게 알려 주세요.</p>
+      <button id="lobbyRetryBtn" class="secondary-btn hidden">다시 연결 시도</button>
+    </div>
+
+    <div id="lobbyHostBox" class="card online-card">
+      <div class="online-title">🎮 어떤 게임을 할까요?</div>
+      <button id="hostCoopBtn" class="mode-btn coop" disabled>
+        <div class="mode-badge">🧺</div>
+        <div class="mode-info">
+          <h2>둘이서 한바구니</h2>
+          <p>실시간 협동! 왼쪽(플레이어 1) + 오른쪽(플레이어 2)</p>
+        </div>
+      </button>
+      <button id="hostTeleBtn" class="mode-btn tele" disabled>
+        <div class="mode-badge">💗</div>
+        <div class="mode-info">
+          <h2>텔레파시 5문제</h2>
+          <p>각자 몰래 고르고 동시에 공개!</p>
+        </div>
+      </button>
+      <p class="online-note" id="hostStartNote">플레이어 2가 들어오면 시작할 수 있어요.</p>
+    </div>
+    <p id="lobbyGuestWait" class="wait-line hidden">플레이어 1이 게임을 고르면 시작돼요. 잠시만 기다려 주세요!</p>
+
+    <button id="lobbyLeaveBtn" class="secondary-btn">나가기</button>
+  </section>
+
+  <!-- CO-OP BASKET SCREEN -->
+  <section id="coopScreen" class="screen">
+    <div class="net-row">
+      <span id="coopNetPill" class="net-pill hidden"><span id="coopNetDot" class="conn-dot idle"></span><span id="coopNetText">연결 중…</span></span>
+      <button id="coopRetryBtn" class="mini-btn hidden">다시 연결</button>
+    </div>
+    <div class="hud">
+      <div>
+        <div class="hud-sub">점수 · <span id="coopLevel">Lv.1</span></div>
+        <div class="hud-score" id="coopScore">0</div>
+      </div>
+      <div class="hud-hearts" id="coopHearts">❤️❤️❤️</div>
+      <div class="hud-right">
+        <div class="hud-sub">콤보</div>
+        <div class="hud-score" id="coopCombo">x0</div>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="coopOverlay" class="stage-overlay">
+        <div class="overlay-box">
+          <h2 id="overlayTitle">둘이서 한바구니!</h2>
+          <p id="overlayDesc">왼쪽(<b>플레이어 1</b>)·오른쪽(<b>플레이어 2</b>)으로 바구니 하나를 같이 움직여요.</p>
+          <button id="startCoopBtn" class="primary-btn">게임 시작!</button>
+          <button id="againCoopBtn" class="primary-btn hidden">한 판 더 하기!</button>
+          <button id="backHomeFromOverlayBtn" class="secondary-btn hidden">나가기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shield-bar">
+      <span>🛡️ 동시 터치 쉴드</span>
+      <div class="meter"><div id="shieldMeter" class="meter-fill"></div></div>
+      <span id="shieldText">준비됨</span>
+    </div>
+
+    <div id="pressRow" class="press-row hidden">
+      <span id="chipP1" class="press-chip p1">◀ 플레이어 1</span>
+      <span id="chipP2" class="press-chip p2">플레이어 2 ▶</span>
+    </div>
+    <p id="pressHint" class="press-hint"></p>
+
+    <div id="coopControls" class="controls">
+      <button id="leftPad" class="pad-btn p1">
+        <span>◀ 왼쪽으로</span>
+        <small>플레이어 1</small>
+      </button>
+      <button id="rightPad" class="pad-btn p2">
+        <span>오른쪽으로 ▶</span>
+        <small>플레이어 2</small>
+      </button>
+    </div>
+    <p class="hint-line" id="coopHint">팁: 버튼 두 개를 <strong>동시에 꾹</strong> 누르면 보라색 쉴드가 켜져 폭탄을 튕겨내요!</p>
+  </section>
+
+  <!-- TELEPATHY SCREEN -->
+  <section id="teleScreen" class="screen">
+    <div class="net-row">
+      <span id="teleNetPill" class="net-pill hidden"><span id="teleNetDot" class="conn-dot idle"></span><span id="teleNetText">연결 중…</span></span>
+      <button id="teleRetryBtn" class="mini-btn hidden">다시 연결</button>
+    </div>
+    <div class="card">
+      <div class="tele-progress">
+        <span id="teleCounter">1 / 5</span>
+        <div class="dots" id="teleDots"></div>
+      </div>
+    </div>
+
+    <div id="telePlayCard" class="card tele-question">
+      <div id="teleTurnBadge" class="tele-turn p1">플레이어 1 차례 · 몰래 선택!</div>
+      <h2 id="telePrompt">질문 로딩중...</h2>
+      <p id="telePickStatus" class="tele-pick-status hidden"></p>
+    </div>
+
+    <div id="teleChoices" class="tele-choices"></div>
+
+    <div id="teleRevealCard" class="card tele-reveal" style="display:none;">
+      <div id="matchBanner" class="match-banner hit">쿵짝 성공! 🎉</div>
+      <div class="match-pair">
+        <div class="pick-card">
+          <div class="who">플레이어 1</div>
+          <div class="what" id="revealP1">-</div>
+        </div>
+        <div class="pick-card">
+          <div class="who">플레이어 2</div>
+          <div class="what" id="revealP2">-</div>
+        </div>
+      </div>
+      <button id="teleNextBtn" class="primary-btn">다음 문제 →</button>
+      <p id="teleNextWait" class="wait-line hidden">플레이어 1이 다음 문제로 넘기기를 기다리는 중…</p>
+    </div>
+
+    <div id="teleResultCard" class="card tele-reveal" style="display:none;">
+      <div style="font-size:48px;" id="teleResultEmoji">💖</div>
+      <h2 id="teleResultTitle" style="font-size:28px;">5 / 5 찰떡궁합!</h2>
+      <p id="teleResultDesc" style="margin:0;color:var(--ink-muted);font-size:15px;line-height:1.5;"></p>
+      <button id="teleRestartBtn" class="primary-btn">새 5문제로 다시 하기</button>
+      <p id="teleRestartWait" class="wait-line hidden">플레이어 1에게 다시 하기 요청을 보냈어요…</p>
+      <button id="teleHomeBtn" class="secondary-btn">처음 화면으로</button>
+    </div>
+  </section>
+</div>
+<div id="toast" class="toast" role="status"></div>
+
+<!-- ===== 핵심 로직 (DOM 없이 동작 · 테스트 대상) ===== -->
+<script id="kj-core">
+var KJCore = (function () {
+  'use strict';
+
+  var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var FW = 360, FH = 360;
+  var BASKET_W = 86, BASKET_H = 42;
+
+  function makeCode(rand) {
+    rand = rand || Math.random;
+    var c = '';
+    for (var i = 0; i < 5; i++) c += CODE_CHARS.charAt(Math.floor(rand() * CODE_CHARS.length));
+    return c;
+  }
+
+  function normalizeCode(raw) {
+    var s = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (s.length !== 5) return '';
+    for (var i = 0; i < 5; i++) {
+      if (CODE_CHARS.indexOf(s.charAt(i)) < 0) return '';
+    }
+    return s;
+  }
+
+  function shuffle(arr, rand) {
+    rand = rand || Math.random;
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  // 토큰 버킷: 버스트 cap개, refillMs마다 1개 충전
+  function RateGate(cap, refillMs, nowFn) {
+    var now = nowFn || function () { return Date.now(); };
+    var tokens = cap;
+    var last = now();
+    function refill() {
+      var t = now();
+      if (t > last) {
+        tokens = Math.min(cap, tokens + (t - last) / refillMs);
+        last = t;
+      }
+    }
+    return {
+      peek: function () { refill(); return tokens; },
+      take: function () {
+        refill();
+        if (tokens < 1) return false;
+        tokens -= 1;
+        return true;
+      },
+      reset: function () { tokens = cap; last = now(); }
+    };
+  }
+
+  // ── 둘이서 한바구니 시뮬레이션 ──
+  var ITEM_TYPES = [
+    { kind: 'berry', emoji: '🍓', pts: 10, weight: 40 },
+    { kind: 'macaron', emoji: '🧁', pts: 15, weight: 25 },
+    { kind: 'heart', emoji: '💖', pts: 30, weight: 10 },
+    { kind: 'bomb', emoji: '💣', pts: 0, weight: 25 }
+  ];
+  var KIND_EMOJI = { berry: '🍓', macaron: '🧁', heart: '💖', bomb: '💣' };
+
+  function pickType(level, rand) {
+    rand = rand || Math.random;
+    var bombBoost = Math.min(18, (level - 1) * 3);
+    var sum = 0;
+    var pool = [];
+    for (var i = 0; i < ITEM_TYPES.length; i++) {
+      var t = ITEM_TYPES[i];
+      var w = t.kind === 'bomb' ? t.weight + bombBoost : t.weight;
+      sum += w;
+      pool.push({ kind: t.kind, emoji: t.emoji, pts: t.pts, w: w });
+    }
+    var r = rand() * sum;
+    for (var j = 0; j < pool.length; j++) {
+      r -= pool[j].w;
+      if (r <= 0) return pool[j];
+    }
+    return pool[0];
+  }
+
+  function createCoop() {
+    return {
+      W: FW, H: FH,
+      score: 0, lives: 3, combo: 0, level: 1,
+      spawnTimer: 0.2, shieldEnergy: 100, shieldActive: false,
+      items: [], flashText: [], nextId: 0,
+      basket: { x: FW / 2, w: BASKET_W, h: BASKET_H },
+      frame: 0, time: 0, over: false
+    };
+  }
+
+  function addPop(st, x, y, text, color) {
+    st.flashText.push({ x: x, y: y, text: text, color: color, life: 0.75 });
+  }
+
+  // L = 왼쪽 버튼(플레이어 1), R = 오른쪽 버튼(플레이어 2)
+  function stepCoop(st, dt, L, R, rand) {
+    rand = rand || Math.random;
+    var ev = [];
+    var both = L && R;
+
+    if (both && st.shieldEnergy > 5) {
+      if (!st.shieldActive) ev.push({ k: 'shield' });
+      st.shieldActive = true;
+      st.shieldEnergy = Math.max(0, st.shieldEnergy - dt * 40);
+    } else {
+      st.shieldActive = false;
+      st.shieldEnergy = Math.min(100, st.shieldEnergy + dt * 26);
+    }
+
+    var speed = 295 + (st.level - 1) * 18;
+    if (L && !R) st.basket.x -= speed * dt;
+    if (R && !L) st.basket.x += speed * dt;
+    st.basket.x = Math.min(Math.max(st.basket.x, st.basket.w / 2 + 8), st.W - st.basket.w / 2 - 8);
+
+    st.level = 1 + Math.floor(st.score / 120);
+
+    st.spawnTimer -= dt;
+    if (st.spawnTimer <= 0) {
+      var t = pickType(st.level, rand);
+      st.items.push({
+        id: ++st.nextId,
+        kind: t.kind,
+        emoji: t.emoji,
+        pts: t.pts,
+        x: 28 + rand() * (st.W - 56),
+        y: -24,
+        vy: 145 + (st.level - 1) * 24 + rand() * 45
+      });
+      st.spawnTimer = Math.max(0.36, 0.92 - (st.level - 1) * 0.08);
+    }
+
+    var by = st.H - 58;
+    var hw = st.basket.w / 2 + 12;
+    for (var i = st.items.length - 1; i >= 0; i--) {
+      var it = st.items[i];
+      it.y += it.vy * dt;
+
+      var hitX = Math.abs(it.x - st.basket.x) < (st.shieldActive ? hw + 18 : hw);
+      var hitY = it.y >= by - 16 && it.y <= by + 26;
+
+      if (hitX && hitY) {
+        if (it.kind === 'bomb') {
+          if (st.shieldActive) {
+            st.score += 20;
+            addPop(st, it.x, it.y - 10, '방어! +20', '#7c6cf6');
+            ev.push({ k: 'shield' });
+          } else {
+            st.lives -= 1;
+            st.combo = 0;
+            addPop(st, it.x, it.y - 10, '앗! 💣', '#e63946');
+            ev.push({ k: 'boom' });
+            if (st.lives <= 0) st.over = true;
+          }
+        } else {
+          st.combo += 1;
+          var mult = st.combo >= 10 ? 2 : 1;
+          var gained = it.pts * mult;
+          st.score += gained;
+          addPop(st, it.x, it.y - 10, '+' + gained, it.kind === 'heart' ? '#ff6b6b' : '#2a9d8f');
+          ev.push({ k: it.kind === 'heart' ? 'heart' : 'catch', combo: st.combo });
+        }
+        st.items.splice(i, 1);
+        continue;
+      }
+
+      if (it.y > st.H + 30) {
+        if (it.kind !== 'bomb') st.combo = 0;
+        st.items.splice(i, 1);
+      }
+    }
+
+    for (var j = st.flashText.length - 1; j >= 0; j--) {
+      st.flashText[j].y -= 42 * dt;
+      st.flashText[j].life -= dt;
+      if (st.flashText[j].life <= 0) st.flashText.splice(j, 1);
+    }
+
+    st.frame += 1;
+    st.time += dt;
+    return ev;
+  }
+
+  // 호스트 → 게스트 상태 스냅샷 (짧은 배열 키)
+  function snapshotCoop(st, run) {
+    var its = [];
+    for (var i = 0; i < st.items.length; i++) {
+      var it = st.items[i];
+      its.push([
+        it.id, it.kind,
+        Math.round(it.x * 10) / 10,
+        Math.round(it.y * 10) / 10,
+        Math.round(it.vy)
+      ]);
+    }
+    var pops = [];
+    for (var j = 0; j < st.flashText.length; j++) {
+      var f = st.flashText[j];
+      pops.push([
+        Math.round(f.x), Math.round(f.y), f.text, f.color,
+        Math.round(f.life * 100) / 100
+      ]);
+    }
+    return {
+      x: Math.round(st.basket.x * 10) / 10,
+      sc: st.score, lv: st.level, cm: st.combo, lf: st.lives,
+      sh: st.shieldActive ? 1 : 0, se: Math.round(st.shieldEnergy),
+      it: its, pp: pops, run: run ? 1 : 0
+    };
+  }
+
+  // ── 텔레파시 5문제 ──
+  var TELE_TITLES = [
+    ['😂', '완전 반대 매력 커플!', '서로 다른 걸 좋아해서 더 재미있는 사이예요!'],
+    ['😊', '조금씩 알아가는 중', '하나 통했네요! 오늘 서로 취향 이야기해 보기 좋아요.'],
+    ['🙂', '티키타카 시작 단계', '두 문제 통했어요! 다음 판엔 눈치 게임 해보세요.'],
+    ['🥰', '꽤 잘 맞는 쿵짝!', '절반 이상 통했어요! 이 정도면 데이트 메뉴 걱정 없겠는데요?'],
+    ['💞', '거의 텔레파시 수준!', '4문제나 똑같이 골랐어요! 서로 진짜 잘 아시네요.'],
+    ['👑', '만점! 영혼의 단짝!', '5문제 전부 일치! 오늘 소원 하나씩 들어주기 어때요?']
+  ];
+
+  function createTele(questions, rand, ctx) {
+    var qs = shuffle(questions, rand).slice(0, 5).map(function (o) {
+      return { q: o.q, a: o.a, ae: o.ae, b: o.b, be: o.be };
+    });
+    return { ctx: ctx || 'host', qs: qs, idx: 0, picks: {}, results: [], phase: 'pick', myPick: null };
+  }
+
+  function teleChoose(tele, who, k) {
+    if (!tele || tele.phase !== 'pick') return false;
+    if (k !== 'a' && k !== 'b') return false;
+    if (who !== 1 && who !== 2) return false;
+    if (tele.picks[who]) return false;
+    tele.picks[who] = k;
+    return true;
+  }
+
+  function teleBothPicked(tele) {
+    return !!(tele && tele.picks && tele.picks[1] && tele.picks[2]);
+  }
+
+  function teleResolve(tele) {
+    if (!teleBothPicked(tele)) return null;
+    var hit = tele.picks[1] === tele.picks[2];
+    tele.results[tele.idx] = hit;
+    tele.phase = 'reveal';
+    return hit;
+  }
+
+  function teleNext(tele) {
+    if (!tele || tele.phase !== 'reveal') return null;
+    var n = tele.qs ? tele.qs.length : 5;
+    if (tele.idx >= n - 1) {
+      tele.phase = 'final';
+      return 'final';
+    }
+    tele.idx += 1;
+    tele.picks = {};
+    tele.myPick = null;
+    tele.phase = 'pick';
+    return 'next';
+  }
+
+  function teleScore(results) {
+    var sc = 0;
+    if (!results) return 0;
+    for (var i = 0; i < results.length && i < 5; i++) if (results[i]) sc++;
+    return sc;
+  }
+
+  function teleSummary(sc) {
+    var t = TELE_TITLES[Math.max(0, Math.min(5, sc | 0))];
+    return { emoji: t[0], title: t[1], desc: t[2] };
+  }
+
+  return {
+    CODE_CHARS: CODE_CHARS, FW: FW, FH: FH, BASKET_W: BASKET_W, BASKET_H: BASKET_H,
+    ITEM_TYPES: ITEM_TYPES, KIND_EMOJI: KIND_EMOJI, TELE_TITLES: TELE_TITLES,
+    makeCode: makeCode, normalizeCode: normalizeCode, shuffle: shuffle, RateGate: RateGate,
+    pickType: pickType, createCoop: createCoop, stepCoop: stepCoop, addPop: addPop, snapshotCoop: snapshotCoop,
+    createTele: createTele, teleChoose: teleChoose, teleBothPicked: teleBothPicked, teleResolve: teleResolve,
+    teleNext: teleNext, teleScore: teleScore, teleSummary: teleSummary
+  };
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var K = window.KJCore;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ===== Storage =====
+  function getLS(k, def) {
+    try { var v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; }
+  }
+  function setLS(k, v) {
+    try { localStorage.setItem(k, String(v)); } catch (e) {}
+  }
+
+  var bestCoop = parseInt(getLS('kungjjak_best_coop', '0'), 10) || 0;
+  var bestTele = parseInt(getLS('kungjjak_best_tele', '0'), 10) || 0;
+  var soundOn = getLS('kungjjak_sound', '1') !== '0';
+
+  // ===== Safe Audio =====
+  var audioCtx = null;
+  function playTone(freq, dur, type, vol) {
+    if (!soundOn) return;
+    dur = dur || 0.09; type = type || 'sine'; vol = vol || 0.08;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  var sfx = {
+    catch: function (combo) { playTone(480 + Math.min(combo || 0, 12) * 35, 0.08, 'triangle', 0.09); },
+    heart: function () { playTone(660, 0.08, 'sine', 0.09); setTimeout(function () { playTone(880, 0.14, 'sine', 0.09); }, 65); },
+    shield: function () { playTone(320, 0.07, 'sine', 0.06); },
+    boom: function () { playTone(120, 0.25, 'sawtooth', 0.1); },
+    hit: function () { playTone(523, 0.09, 'triangle', 0.1); setTimeout(function () { playTone(659, 0.09, 'triangle', 0.1); }, 80); setTimeout(function () { playTone(784, 0.18, 'triangle', 0.1); }, 160); },
+    miss: function () { playTone(210, 0.18, 'sine', 0.08); }
+  };
+
+  // ===== UI Refs =====
+  var screens = { home: $('homeScreen'), lobby: $('lobbyScreen'), coop: $('coopScreen'), tele: $('teleScreen') };
+  var backBtn = $('backBtn');
+  var pageTitle = $('pageTitle');
+  var soundBtn = $('soundBtn');
+
+  var screenName = 'home';
+  function showScreen(name) {
+    screenName = name;
+    Object.keys(screens).forEach(function (k) { screens[k].classList.toggle('active', k === name); });
+    backBtn.style.display = name === 'home' ? 'none' : 'inline-flex';
+    pageTitle.textContent = name === 'home' ? '둘이서 쿵짝!'
+      : name === 'lobby' ? '온라인 방'
+      : name === 'coop' ? '둘이서 한바구니' : '텔레파시 5문제';
+    if (name === 'coop') {
+      updatePressChips();
+      resizeCanvas();
+      requestAnimationFrame(function () { if (screenName === 'coop') resizeCanvas(); });
+    }
+    if (online) updateConnUI();
+  }
+
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  function syncRecords() {
+    $('homeBestCoop').textContent = bestCoop + '점';
+    $('homeBestTele').textContent = bestTele + ' / 5';
+  }
+
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    setLS('kungjjak_sound', soundOn ? '1' : '0');
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) playTone(580, 0.08);
+  });
+  syncRecords();
+
+  // ===== Theme colors =====
+  var themeBorder = '#3b2618', themeStripe = '#fde8cd';
+  function refreshTheme() {
+    try {
+      var cs = getComputedStyle(document.documentElement);
+      themeBorder = (cs.getPropertyValue('--border') || '').trim() || '#3b2618';
+      themeStripe = (cs.getPropertyValue('--bg-check') || '').trim() || '#fde8cd';
+    } catch (e) {}
+  }
+  refreshTheme();
+  try {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function () { refreshTheme(); drawNow(); });
+  } catch (e) {}
+
+  // ===== Global state =====
+  var role = 'local';      // 'local' | 'host' | 'guest'
+  var online = false;
+  var roomCode = '';
+  var NET = null;
+  var RELAY = 'https://ntfy.adminforge.de';
+
+  function topicOf(c, suf) { return 'kungjjak-' + c + suf; }
+
+  // ===== Network =====
+  function postRelayRaw(suf, obj) {
+    try {
+      fetch(RELAY + '/' + topicOf(roomCode, suf), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(obj)
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function relayListen(topic, onMsg) {
+    var es = null;
+    try {
+      es = new EventSource(RELAY + '/' + topic + '/sse');
+      es.onmessage = function (ev) {
+        try {
+          var d = JSON.parse(ev.data);
+          if (!d || d.event !== 'message' || typeof d.message !== 'string') return;
+          var m = JSON.parse(d.message);
+          onMsg(m);
+        } catch (e) {}
+      };
+      es.onerror = function () {};
+    } catch (e) {}
+    return es;
+  }
+
+  function openNet(r) {
+    NET = {
+      role: r, active: true, seq: 0, lastPeerSq: 0,
+      pc: null, dc: null, streams: [],
+      p2pOpen: false, dcEverOpen: false,
+      peerPresent: false, relayReady: false,
+      gate: K.RateGate(46, 5300),
+      eventQ: [], pendingStream: null,
+      lastEventAt: 0, lastStreamAt: 0, lastPeerAt: 0,
+      offerAt: 0, sentHl: false, gotOffer: false,
+      iceQueue: [], joinTries: 0, autoRetry: 0,
+      retryTimer: null, joinTimer: null, hbTimer: null, tickTimer: null
+    };
+    NET.streams.push(relayListen(topicOf(roomCode, '-sig'), function (m) { onSigMsg(m); }));
+    if (r === 'host') {
+      NET.streams.push(relayListen(topicOf(roomCode, '-a'), function (m) { onPeerData(m, true); }));
+    } else {
+      NET.streams.push(relayListen(topicOf(roomCode, '-s'), function (m) { onPeerData(m, true); }));
+      setTimeout(function () {
+        if (NET && NET.active && NET.role === 'guest') guestJoinNow(false);
+      }, 320);
+    }
+    NET.tickTimer = setInterval(flushRelay, 140);
+    NET.hbTimer = setInterval(heartbeatTick, 2000);
+  }
+
+  function closeNet() {
+    if (!NET) return;
+    var n = NET;
+    n.active = false;
+    try { n.streams.forEach(function (es) { try { es.close(); } catch (e) {} }); } catch (e) {}
+    if (n.tickTimer) clearInterval(n.tickTimer);
+    if (n.hbTimer) clearInterval(n.hbTimer);
+    if (n.retryTimer) clearTimeout(n.retryTimer);
+    if (n.joinTimer) clearTimeout(n.joinTimer);
+    try { if (n.dc) { n.dc.onopen = n.dc.onclose = n.dc.onmessage = n.dc.onerror = null; n.dc.close(); } } catch (e) {}
+    try { if (n.pc) { n.pc.onicecandidate = null; n.pc.ondatachannel = null; n.pc.close(); } } catch (e) {}
+    NET = null;
+  }
+
+  function leaveRoom(silent) {
+    if (NET && !silent && online && NET.active) {
+      var bye = { t: 'bye', sq: (NET.seq += 1) };
+      var body = JSON.stringify(bye);
+      if (NET.dc && NET.dc.readyState === 'open') {
+        try { NET.dc.send(body); } catch (e) {}
+      } else if (NET.relayReady || NET.peerPresent) {
+        postRelayRaw(NET.role === 'host' ? '-s' : '-a', bye);
+      }
+    }
+    closeNet();
+    online = false; role = 'local'; roomCode = '';
+    stopCoopLoop(); stopGuestLoop();
+    running = false;
+    ['coop', 'tele'].forEach(function (p) {
+      $(p + 'NetPill').classList.add('hidden');
+      $(p + 'RetryBtn').classList.add('hidden');
+    });
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+
+  // ── 전송 ──
+  function sendPeer(obj) {
+    if (!online || !NET || !NET.active) return false;
+    NET.seq += 1;
+    obj.sq = NET.seq;
+    var s = JSON.stringify(obj);
+    if (NET.dc && NET.dc.readyState === 'open') {
+      try { NET.dc.send(s); return true; } catch (e) {}
+    }
+    queueRelayEvent(obj);
+    return false;
+  }
+
+  function sendState(obj) {
+    if (!online || !NET || !NET.active) return;
+    if (NET.dc && NET.dc.readyState === 'open') {
+      NET.seq += 1;
+      obj.sq = NET.seq;
+      try { NET.dc.send(JSON.stringify(obj)); } catch (e) {}
+      return;
+    }
+    if (!NET.relayReady) return;
+    NET.seq += 1;
+    obj.sq = NET.seq;
+    NET.pendingStream = obj;
+    flushRelay();
+  }
+
+  function sendSig(obj) {
+    if (!online || !NET || !NET.active) return;
+    obj.f = NET.role === 'host' ? 'h' : 'g';
+    queueRelayEventSig(obj);
+  }
+
+  function queueRelayEventSig(obj) {
+    if (!NET) return;
+    NET.eventQ.push({ obj: obj, sig: true, t: 0 });
+    flushRelay();
+  }
+
+  function queueRelayEvent(obj) {
+    if (!NET) return;
+    // 입력 상태는 최신값으로 합치기
+    if (obj.t === 'in') {
+      for (var i = 0; i < NET.eventQ.length; i++) {
+        var q = NET.eventQ[i];
+        if (!q.sig && q.obj.t === 'in') {
+          q.obj = obj;
+          flushRelay();
+          return;
+        }
+      }
+    }
+    if (NET.eventQ.length >= 30) {
+      // 가장 오래된 비-시그널 이벤트 하나 제거
+      for (var j = 0; j < NET.eventQ.length; j++) {
+        if (!NET.eventQ[j].sig) { NET.eventQ.splice(j, 1); break; }
+      }
+    }
+    NET.eventQ.push({ obj: obj, sig: false, t: 0 });
+    flushRelay();
+  }
+
+  function flushRelay() {
+    if (!NET || !NET.active) return;
+    var now = Date.now();
+    // 호스트는 상대가 들어온 뒤에만, 게스트는 항상 전송 시도
+    var canSend = NET.role === 'guest' || NET.peerPresent;
+    if (canSend) {
+      while (NET.eventQ.length) {
+        var it = NET.eventQ[0];
+        var isIn = !it.sig && it.obj && it.obj.t === 'in';
+        var minGap = it.sig ? 120 : (isIn ? 150 : 260);
+        if (now - NET.lastEventAt < minGap) break;
+        if (NET.gate.peek() < 1) break;
+        if (!NET.gate.take()) break;
+        NET.eventQ.shift();
+        NET.lastEventAt = now;
+        postRelayRaw(it.sig ? '-sig' : (NET.role === 'host' ? '-s' : '-a'), it.obj);
+      }
+    }
+    if (NET.pendingStream && NET.role === 'host' && NET.relayReady) {
+      var toks = NET.gate.peek();
+      var minStream = toks >= 12 ? 850 : 4200;
+      if (now - NET.lastStreamAt >= minStream && toks >= 1) {
+        if (NET.gate.take()) {
+          var s = NET.pendingStream;
+          NET.pendingStream = null;
+          NET.lastStreamAt = now;
+          postRelayRaw('-s', s);
+        }
+      }
+    }
+  }
+
+  // ── 수신 ──
+  function onPeerData(msg, viaRelay) {
+    if (!NET || !NET.active || !msg || typeof msg !== 'object') return;
+    if (viaRelay) {
+      NET.relayReady = true;
+      NET.peerPresent = true;
+      updateConnUI();
+    }
+    NET.lastPeerAt = Date.now();
+    if (typeof msg.sq === 'number') {
+      if (msg.sq <= NET.lastPeerSq) return;
+      NET.lastPeerSq = msg.sq;
+    }
+    handlePeer(msg);
+  }
+
+  function handlePeer(msg) {
+    if (msg.t === 'bye') {
+      toast('상대가 방에서 나갔어요.');
+      leaveRoom(true);
+      showScreen('home');
+      return;
+    }
+    if (!NET) return;
+    if (NET.role === 'host') handleHostFromGuest(msg);
+    else handleGuestFromHost(msg);
+  }
+
+  function handleHostFromGuest(msg) {
+    switch (msg.t) {
+      case 'hl':
+      case 'hb':
+        break;
+      case 'in':
+        if (screenName === 'coop' && (coopPhase === 'playing' || coopPhase === 'over')) {
+          peerPressed = !!msg.v;
+          updatePressChips();
+        }
+        break;
+      case 'sync':
+        hostResync();
+        break;
+      case 'tp':
+        teleGuestPick(msg);
+        break;
+      case 'again':
+        if (screenName === 'coop' && coopPhase === 'over') hostStartRound();
+        break;
+      case 'tagain':
+        if (screenName === 'tele' && teleState && teleState.phase === 'final') hostNewTele();
+        break;
+    }
+  }
+
+  function handleGuestFromHost(msg) {
+    switch (msg.t) {
+      case 'hl':
+      case 'hb':
+        break;
+      case 'mode':
+        if (msg.m === 'coop') guestEnterCoop();
+        break;
+      case 'start':
+        guestBeginRun();
+        break;
+      case 'st':
+        guestOnState(msg);
+        break;
+      case 'over':
+        guestOnOver(msg);
+        break;
+      case 'tq':
+        guestOnTeleDeck(msg);
+        break;
+      case 'trv':
+        guestOnTeleReveal(msg);
+        break;
+      case 'tn':
+        guestOnTeleNext(msg);
+        break;
+      case 'tfin':
+        guestOnTeleFinal(msg);
+        break;
+      case 'tstate':
+        guestOnTeleState(msg);
+        break;
+    }
+  }
+
+  function heartbeatTick() {
+    if (!NET || !NET.active) return;
+    if (NET.dc && NET.dc.readyState === 'open') {
+      sendPeer({ t: 'hb' });
+      if (Date.now() - NET.lastPeerAt > 7500) onDcLost();
+    }
+  }
+
+  // ── 시그널링 ──
+  function onSigMsg(msg) {
+    if (!NET || !NET.active || !msg || typeof msg !== 'object') return;
+    if (NET.role === 'host') {
+      if (msg.f !== 'g') return;
+      if (msg.t === 'join') {
+        NET.peerPresent = true;
+        updateConnUI();
+        hostMakeOffer();
+        if (!NET.sentHl) { NET.sentHl = true; sendPeer({ t: 'hl' }); }
+      } else if (msg.t === 'answer') {
+        hostOnAnswer(msg);
+      } else if (msg.t === 'ice') {
+        onIceMsg(msg);
+      }
+    } else if (NET.role === 'guest') {
+      if (msg.f !== 'h') return;
+      if (msg.t === 'offer') {
+        guestOnOffer(msg);
+      } else if (msg.t === 'ice') {
+        onIceMsg(msg);
+      } else if (msg.t === 'ping') {
+        NET.joinTries = 0;
+        NET.gotOffer = false;
+        guestJoinNow(false);
+      }
+    }
+  }
+
+  function newPC() {
+    return new RTCPeerConnection({
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }
+      ]
+    });
+  }
+
+  function waitIce(pc, ms) {
+    return new Promise(function (resolve) {
+      if (pc.iceGatheringState === 'complete') { resolve(true); return; }
+      var done = false;
+      function finish(v) { if (done) return; done = true; clearTimeout(timer); try { pc.removeEventListener('icegatheringstatechange', onState); } catch (e) {} resolve(v); }
+      function onState() { if (pc.iceGatheringState === 'complete') finish(true); }
+      var timer = setTimeout(function () { finish(false); }, ms);
+      try { pc.addEventListener('icegatheringstatechange', onState); } catch (e) {}
+    });
+  }
+
+  function candToObj(c) {
+    return c.toJSON ? c.toJSON() : { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex };
+  }
+
+  function closePc() {
+    if (!NET) return;
+    var oldDc = NET.dc, oldPc = NET.pc;
+    NET.dc = null; NET.pc = null; NET.p2pOpen = false; NET.iceQueue = [];
+    if (oldDc) {
+      oldDc.onopen = oldDc.onclose = oldDc.onmessage = oldDc.onerror = null;
+      try { oldDc.close(); } catch (e) {}
+    }
+    if (oldPc) {
+      oldPc.onicecandidate = null; oldPc.ondatachannel = null; oldPc.oniceconnectionstatechange = null;
+      try { oldPc.close(); } catch (e) {}
+    }
+  }
+
+  function bindDc(dc) {
+    if (!dc || !NET) return;
+    NET.dc = dc;
+    dc.onopen = function () {
+      if (!NET || NET.dc !== dc) return;
+      NET.p2pOpen = true;
+      NET.dcEverOpen = true;
+      NET.autoRetry = 0;
+      NET.lastPeerAt = Date.now();
+      updateConnUI();
+      if (NET.role === 'host') {
+        sendPeer({ t: 'hl' });
+        hostResync();
+      } else {
+        sendPeer({ t: 'sync' });
+      }
+    };
+    dc.onclose = function () { if (NET && NET.dc === dc) onDcLost(); };
+    dc.onerror = function () {};
+    dc.onmessage = function (ev) {
+      if (!NET || NET.dc !== dc) return;
+      try { onPeerData(JSON.parse(ev.data), false); } catch (e) {}
+    };
+  }
+
+  function hostMakeOffer() {
+    if (!NET || NET.role !== 'host') return;
+    if (typeof RTCPeerConnection === 'undefined') return;
+    var now = Date.now();
+    if (now - NET.offerAt < 800) return;
+    NET.offerAt = now;
+    closePc();
+    var pc;
+    try { pc = newPC(); } catch (e) { return; }
+    NET.pc = pc;
+    var dc = null;
+    try { dc = pc.createDataChannel('kj', { ordered: true }); } catch (e) {}
+    bindDc(dc);
+    pc.oniceconnectionstatechange = function () {
+      if (!NET || NET.pc !== pc) return;
+      if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
+        setTimeout(function () {
+          if (NET && NET.pc === pc && !NET.p2pOpen && pc.iceConnectionState === 'failed') onDcLost();
+        }, 1500);
+      }
+    };
+    pc.createOffer()
+      .then(function (o) { return pc.setLocalDescription(o); })
+      .then(function () { return waitIce(pc, 1600); })
+      .then(function () {
+        if (!NET || NET.pc !== pc) return;
+        sendSig({ t: 'offer', sdp: pc.localDescription.sdp });
+        pc.onicecandidate = function (e) {
+          if (e.candidate && NET && NET.pc === pc && !NET.p2pOpen) {
+            sendSig({ t: 'ice', c: candToObj(e.candidate) });
+          }
+        };
+      }).catch(function () {});
+  }
+
+  function guestOnOffer(msg) {
+    if (!NET || NET.role !== 'guest' || !msg.sdp) return;
+    if (typeof RTCPeerConnection === 'undefined') return;
+    NET.gotOffer = true;
+    NET.peerPresent = true;
+    NET.joinTries = 0;
+    if (NET.joinTimer) { clearTimeout(NET.joinTimer); NET.joinTimer = null; }
+    updateConnUI();
+    closePc();
+    var pc;
+    try { pc = newPC(); } catch (e) { return; }
+    NET.pc = pc;
+    pc.ondatachannel = function (ev) { if (NET && NET.pc === pc) bindDc(ev.channel); };
+    pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp })
+      .then(function () {
+        drainIce(pc);
+        return pc.createAnswer();
+      })
+      .then(function (a) { return pc.setLocalDescription(a); })
+      .then(function () { return waitIce(pc, 1600); })
+      .then(function () {
+        if (!NET || NET.pc !== pc) return;
+        sendSig({ t: 'answer', sdp: pc.localDescription.sdp });
+        pc.onicecandidate = function (e) {
+          if (e.candidate && NET && NET.pc === pc && !NET.p2pOpen) {
+            sendSig({ t: 'ice', c: candToObj(e.candidate) });
+          }
+        };
+      }).catch(function () {});
+  }
+
+  function hostOnAnswer(msg) {
+    if (!NET || NET.role !== 'host' || !NET.pc || NET.p2pOpen || !msg.sdp) return;
+    var pc = NET.pc;
+    if (pc.signalingState !== 'have-local-offer') return;
+    pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp })
+      .then(function () { drainIce(pc); })
+      .catch(function () {});
+  }
+
+  function onIceMsg(msg) {
+    if (!NET || !msg.c) return;
+    var pc = NET.pc;
+    if (pc && pc.remoteDescription && pc.remoteDescription.type) {
+      try { pc.addIceCandidate(msg.c).catch(function () {}); } catch (e) {}
+    } else {
+      NET.iceQueue.push(msg.c);
+      if (NET.iceQueue.length > 30) NET.iceQueue.shift();
+    }
+  }
+
+  function drainIce(pc) {
+    if (!NET) return;
+    var q = NET.iceQueue.slice();
+    NET.iceQueue = [];
+    for (var i = 0; i < q.length; i++) {
+      try { pc.addIceCandidate(q[i]).catch(function () {}); } catch (e) {}
+    }
+  }
+
+  function onDcLost() {
+    if (!NET) return;
+    if (!NET.p2pOpen) return;
+    closePc();
+    updateConnUI();
+    if (NET.role === 'guest' && NET.relayReady && NET.autoRetry < 2) {
+      NET.autoRetry += 1;
+      NET.gotOffer = false;
+      NET.joinTries = 0;
+      scheduleGuestJoin(900 + NET.autoRetry * 500);
+    }
+  }
+
+  function guestJoinNow(isRetry) {
+    if (!NET || !NET.active || NET.role !== 'guest') return;
+    if (NET.p2pOpen) return;
+    if (isRetry && NET.joinTries >= 4) return;
+    NET.joinTries += 1;
+    sendSig({ t: 'join' });
+    if (!isRetry && !NET.relayReady) sendPeer({ t: 'hl' });
+    if (NET.joinTimer) clearTimeout(NET.joinTimer);
+    NET.joinTimer = setTimeout(function () {
+      if (NET && NET.active && NET.role === 'guest' && !NET.p2pOpen && !NET.gotOffer && NET.joinTries < 3) {
+        guestJoinNow(true);
+      }
+    }, 1700);
+  }
+
+  function scheduleGuestJoin(delay) {
+    if (!NET || NET.role !== 'guest') return;
+    if (NET.joinTimer) clearTimeout(NET.joinTimer);
+    NET.joinTimer = setTimeout(function () {
+      if (NET && NET.active && NET.role === 'guest' && !NET.p2pOpen) guestJoinNow(true);
+    }, delay);
+  }
+
+  function manualRetry() {
+    if (!online || !NET) return;
+    if (NET.p2pOpen) { toast('이미 실시간으로 연결되어 있어요.'); return; }
+    if (NET.role === 'guest') {
+      NET.joinTries = 0; NET.gotOffer = false; NET.autoRetry = 0;
+      guestJoinNow(false);
+      toast('다시 연결을 시도하는 중…');
+    } else {
+      sendSig({ t: 'ping' });
+      toast('플레이어 2에게 다시 연결을 요청했어요.');
+    }
+  }
+
+  // ── 연결 상태 UI ──
+  function connInfo() {
+    if (!NET || !NET.active) return { cls: 'idle', text: '연결 없음', short: '연결 없음', detail: '', canRetry: false };
+    if (NET.p2pOpen) return { cls: 'ok', text: '실시간 연결됨 (P2P)', short: 'P2P 실시간 연결', detail: '두 폰이 직접 연결되어 지연 없이 주고받아요.', canRetry: false };
+    if (NET.relayReady) return { cls: 'warn', text: '중계 모드 연결됨', short: '중계 모드 연결', detail: 'P2P 직접 연결이 안 되어 공개 중계를 거쳐요. 연결이 느릴 수 있고, 다시 연결을 시도할 수 있어요.', canRetry: true };
+    if (NET.peerPresent) return { cls: 'warn', text: '연결 중…', short: '연결 중…', detail: '상대를 찾았어요. 직접 연결(P2P)을 준비하고 있어요.', canRetry: true };
+    return { cls: 'idle', text: '상대를 기다리는 중…', short: '상대 기다리는 중…', detail: '초대 코드나 링크를 상대에게 알려 주세요.', canRetry: false };
+  }
+
+  function updateConnUI() {
+    if (!online || !NET) {
+      ['coop', 'tele'].forEach(function (p) {
+        $(p + 'NetPill').classList.add('hidden');
+        $(p + 'RetryBtn').classList.add('hidden');
+      });
+      return;
+    }
+    var info = connInfo();
+    $('lobbyDot').className = 'conn-dot ' + info.cls;
+    $('lobbyConnText').textContent = info.text;
+    $('lobbyConnDetail').textContent = info.detail;
+    $('lobbyRetryBtn').classList.toggle('hidden', !info.canRetry);
+
+    var host = role === 'host';
+    $('seatP1').classList.toggle('on', host ? true : !!NET.peerPresent);
+    $('seatP2').classList.toggle('on', host ? !!NET.peerPresent : true);
+    $('lobbyHostBox').classList.toggle('hidden', !host);
+    $('lobbyGuestWait').classList.toggle('hidden', host);
+    var ready = !!NET.peerPresent;
+    $('hostCoopBtn').disabled = !ready;
+    $('hostTeleBtn').disabled = !ready;
+    $('hostStartNote').textContent = ready
+      ? (NET.p2pOpen ? '지금 시작할 수 있어요!' : '지금 시작할 수 있어요 (중계 모드라 조금 느릴 수 있어요).')
+      : '플레이어 2가 들어오면 시작할 수 있어요.';
+
+    ['coop', 'tele'].forEach(function (p) {
+      $(p + 'NetDot').className = 'conn-dot ' + info.cls;
+      $(p + 'NetText').textContent = info.short;
+      $(p + 'NetPill').classList.toggle('hidden', !online);
+      $(p + 'RetryBtn').classList.toggle('hidden', !(info.canRetry && screenName === p));
+    });
+  }
+
+  // ===== Home / Lobby actions =====
+  function createRoom() {
+    leaveRoom(true);
+    roomCode = K.makeCode();
+    online = true; role = 'host';
+    try { history.replaceState(null, '', location.pathname + '?code=' + roomCode); } catch (e) {}
+    $('lobbyRole').textContent = '나: 플레이어 1 · 왼쪽 담당';
+    $('lobbyRole').className = 'role-chip p1';
+    $('lobbyCode').textContent = roomCode;
+    openNet('host');
+    showScreen('lobby');
+    updateConnUI();
+  }
+
+  function joinRoom(raw) {
+    var c = K.normalizeCode(raw);
+    if (!c) {
+      var inp = $('codeInput');
+      inp.classList.remove('shake');
+      void inp.offsetWidth;
+      inp.classList.add('shake');
+      toast('초대 코드 5자를 정확히 넣어 주세요.');
+      return;
+    }
+    leaveRoom(true);
+    roomCode = c; online = true; role = 'guest';
+    try { history.replaceState(null, '', location.pathname + '?code=' + roomCode); } catch (e) {}
+    $('lobbyRole').textContent = '나: 플레이어 2 · 오른쪽 담당';
+    $('lobbyRole').className = 'role-chip p2';
+    $('lobbyCode').textContent = roomCode;
+    openNet('guest');
+    showScreen('lobby');
+    updateConnUI();
+  }
+
+  function inviteUrl() {
+    return location.origin + location.pathname + '?code=' + roomCode;
+  }
+
+  function copyInviteLink() {
+    var url = inviteUrl();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { toast('초대 링크를 복사했어요!'); }, function () { toast(url); });
+    } else {
+      toast(url);
+    }
+    $('lobbyConnDetail').textContent = url;
+  }
+
+  $('createRoomBtn').addEventListener('click', createRoom);
+  $('joinRoomBtn').addEventListener('click', function () { joinRoom($('codeInput').value); });
+  $('codeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom($('codeInput').value); });
+  $('codeInput').addEventListener('input', function (e) {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  });
+  $('copyLinkBtn').addEventListener('click', copyInviteLink);
+  $('lobbyLeaveBtn').addEventListener('click', function () { leaveRoom(false); showScreen('home'); toast('방에서 나왔어요.'); });
+  $('lobbyRetryBtn').addEventListener('click', manualRetry);
+  $('coopRetryBtn').addEventListener('click', manualRetry);
+  $('teleRetryBtn').addEventListener('click', manualRetry);
+
+  backBtn.addEventListener('click', function () {
+    if (screenName === 'home') return;
+    if (online) {
+      leaveRoom(false);
+      showScreen('home');
+      toast('방에서 나왔어요.');
+      return;
+    }
+    stopCoopLoop(); stopGuestLoop();
+    running = false;
+    showScreen('home');
+  });
+
+  // =====================================================================
+  //  둘이서 한바구니 (co-op)
+  // =====================================================================
+  var canvas = $('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var leftPad = $('leftPad');
+  var rightPad = $('rightPad');
+  var coopOverlay = $('coopOverlay');
+  var overlayTitle = $('overlayTitle');
+  var overlayDesc = $('overlayDesc');
+  var startCoopBtn = $('startCoopBtn');
+  var againCoopBtn = $('againCoopBtn');
+  var backHomeFromOverlayBtn = $('backHomeFromOverlayBtn');
+  var coopScoreEl = $('coopScore');
+  var coopLevelEl = $('coopLevel');
+  var coopHeartsEl = $('coopHearts');
+  var coopComboEl = $('coopCombo');
+  var shieldMeterEl = $('shieldMeter');
+  var shieldTextEl = $('shieldText');
+  var chipP1 = $('chipP1');
+  var chipP2 = $('chipP2');
+
+  var CW = 360, CH = 360, DPR = 1;
+  var coopPhase = 'idle'; // 'ready' | 'playing' | 'over'
+  var hostSim = null;
+  var hostPendingEv = [];
+  var running = false;
+  var rafId = null;
+  var lastT = 0;
+  var hostLastSnapAt = 0;
+  var peerPressed = false;
+  var lastSentRight = false;
+
+  // ── 멀티터치 입력 추적 (iOS 사파리·웹뷰 안전: touch 이벤트로 직접 추적) ──
+  var padIdsL = new Set();
+  var padIdsR = new Set();
+  var keyL = false, keyR = false;
+
+  function resizeCanvas() {
+    var rect = canvas.parentElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    CW = rect.width; CH = rect.height;
+    canvas.width = Math.floor(CW * DPR);
+    canvas.height = Math.floor(CH * DPR);
+    drawNow();
+  }
+
+  function isLeftDown() { return padIdsL.size > 0 || keyL; }
+  function isRightDown() { return padIdsR.size > 0 || keyR; }
+
+  function padSideAtEl(el) {
+    while (el && el !== document.body) {
+      if (el === leftPad) return 'left';
+      if (el === rightPad) return 'right';
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function padSideAtPoint(x, y) {
+    var el = null;
+    try { el = document.elementFromPoint(x, y); } catch (e) {}
+    return padSideAtEl(el);
+  }
+  function setPadId(id, side) {
+    padIdsL.delete(id);
+    padIdsR.delete(id);
+    if (side === 'left') padIdsL.add(id);
+    else if (side === 'right') padIdsR.add(id);
+  }
+
+  function onTouchStart(e) {
+    if (!screens.coop.classList.contains('active')) return;
+    var changed = e.changedTouches || [];
+    var handled = false;
+    for (var i = 0; i < changed.length; i++) {
+      var t = changed[i];
+      var side = padSideAtEl(t.target) || padSideAtPoint(t.clientX, t.clientY);
+      if (side) {
+        setPadId('t' + t.identifier, side);
+        handled = true;
+      }
+    }
+    if (handled) {
+      if (e.cancelable) e.preventDefault();
+      syncLocalInputs();
+    }
+  }
+
+  function onTouchMove(e) {
+    if (!screens.coop.classList.contains('active')) return;
+    var changed = e.changedTouches || [];
+    var anyTracked = false;
+    for (var i = 0; i < changed.length; i++) {
+      var t = changed[i];
+      var id = 't' + t.identifier;
+      var known = padIdsL.has(id) || padIdsR.has(id);
+      if (known) anyTracked = true;
+      var side = padSideAtPoint(t.clientX, t.clientY);
+      if (known || side) setPadId(id, side);
+    }
+    if (anyTracked) {
+      if (e.cancelable) e.preventDefault();
+      syncLocalInputs();
+    }
+  }
+
+  function onTouchEnd(e) {
+    if (!screens.coop.classList.contains('active')) return;
+    var changed = e.changedTouches || [];
+    var any = false;
+    for (var i = 0; i < changed.length; i++) {
+      var id = 't' + changed[i].identifier;
+      if (padIdsL.has(id) || padIdsR.has(id)) any = true;
+      padIdsL.delete(id);
+      padIdsR.delete(id);
+    }
+    if (any) syncLocalInputs();
+  }
+
+  function onPadPointerDown(e) {
+    if (!screens.coop.classList.contains('active')) return;
+    if (e.pointerType === 'touch') return; // 터치는 touch 이벤트가 전담
+    e.preventDefault();
+    setPadId('p' + e.pointerId, e.currentTarget === leftPad ? 'left' : 'right');
+    syncLocalInputs();
+  }
+  function onWinPointerUp(e) {
+    if (e.pointerType === 'touch') return;
+    var id = 'p' + e.pointerId;
+    if (padIdsL.has(id) || padIdsR.has(id)) {
+      padIdsL.delete(id);
+      padIdsR.delete(id);
+      syncLocalInputs();
+    }
+  }
+
+  leftPad.addEventListener('touchstart', onTouchStart, { passive: false });
+  rightPad.addEventListener('touchstart', onTouchStart, { passive: false });
+  document.addEventListener('touchmove', onTouchMove, { passive: false });
+  document.addEventListener('touchend', onTouchEnd, { passive: false });
+  document.addEventListener('touchcancel', onTouchEnd, { passive: false });
+  leftPad.addEventListener('pointerdown', onPadPointerDown);
+  rightPad.addEventListener('pointerdown', onPadPointerDown);
+  window.addEventListener('pointerup', onWinPointerUp);
+  window.addEventListener('pointercancel', onWinPointerUp);
+
+  function keyAllowed(which) {
+    if (role === 'local') return true;
+    if (role === 'host') return which === 'left';
+    if (role === 'guest') return which === 'right';
+    return false;
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (!screens.coop.classList.contains('active')) return;
+    if (e.repeat) return;
+    var k = e.key;
+    if ((k === 'ArrowLeft' || k === 'a' || k === 'A') && keyAllowed('left')) {
+      keyL = true; e.preventDefault(); syncLocalInputs();
+    } else if ((k === 'ArrowRight' || k === 'd' || k === 'D' || k === ' ') && keyAllowed('right')) {
+      keyR = true; e.preventDefault(); syncLocalInputs();
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
+      if (keyL) { keyL = false; syncLocalInputs(); }
+    } else if (k === 'ArrowRight' || k === 'd' || k === 'D' || k === ' ') {
+      if (keyR) { keyR = false; syncLocalInputs(); }
+    }
+  });
+  window.addEventListener('blur', function () {
+    if (keyL || keyR) { keyL = false; keyR = false; syncLocalInputs(); }
+  });
+
+  function syncLocalInputs() {
+    var L = isLeftDown(), R = isRightDown();
+    leftPad.classList.toggle('pressed', L);
+    rightPad.classList.toggle('pressed', R);
+    if (online && role === 'guest') {
+      if (coopPhase === 'playing' && R !== lastSentRight) {
+        lastSentRight = R;
+        sendPeer({ t: 'in', v: R ? 1 : 0 });
+      } else {
+        lastSentRight = R;
+      }
+    }
+    updatePressChips();
+  }
+
+  // 왼쪽(P1)·오른쪽(P2) 버튼 눌림을 각각 또렷이 표시
+  function updatePressChips() {
+    var show = screenName === 'coop';
+    $('pressRow').classList.toggle('hidden', !show);
+    if (!show) return;
+    var lDown, rDown;
+    if (!online) {
+      lDown = isLeftDown();
+      rDown = isRightDown();
+    } else if (role === 'host') {
+      lDown = isLeftDown();
+      rDown = peerPressed;
+    } else {
+      lDown = !!(gview && gview.pressedHost);
+      rDown = isRightDown();
+    }
+    chipP1.className = 'press-chip p1' + (lDown ? ' on' : '');
+    chipP2.className = 'press-chip p2' + (rDown ? ' on' : '');
+    chipP1.textContent = lDown ? '◀ 플레이어 1 누름!' : '◀ 플레이어 1';
+    chipP2.textContent = rDown ? '플레이어 2 누름! ▶' : '플레이어 2 ▶';
+    var hint = $('pressHint');
+    if (!online) {
+      hint.textContent = (lDown && rDown) ? '두 버튼 동시에 누름! 동시 터치 쉴드 발동!' : '왼쪽·오른쪽 버튼을 동시에 누르면 쉴드가 켜져요';
+    } else if (role === 'host') {
+      hint.textContent = rDown ? '플레이어 2가 버튼을 누르고 있어요! (둘 다 누르면 쉴드)' : '플레이어 2가 오른쪽 버튼을 누르면 오른쪽이 켜져요';
+    } else {
+      hint.textContent = lDown ? '플레이어 1이 버튼을 누르고 있어요! (둘 다 누르면 쉴드)' : '플레이어 1이 왼쪽 버튼을 누르면 왼쪽이 켜져요';
+    }
+  }
+
+  function paintHud(score, level, combo, lives, shieldEnergy, shieldActive) {
+    coopScoreEl.textContent = score;
+    coopLevelEl.textContent = 'Lv.' + level;
+    coopComboEl.textContent = 'x' + combo;
+    coopHeartsEl.textContent = lives > 0 ? '❤️'.repeat(Math.min(3, lives)) + '🤍'.repeat(Math.max(0, 3 - lives)) : '🤍🤍🤍';
+    shieldMeterEl.style.width = Math.max(0, Math.min(100, Math.round(shieldEnergy))) + '%';
+    shieldTextEl.textContent = shieldActive ? '발동 중!' : (shieldEnergy >= 25 ? '준비됨' : '충전 중');
+  }
+  function resetHud() { paintHud(0, 1, 0, 3, 100, false); }
+  function updateHudFromSim(sim) { paintHud(sim.score, sim.level, sim.combo, sim.lives, sim.shieldEnergy, sim.shieldActive); }
+  function updateHudFromView(v) { paintHud(v.score, v.level, v.combo, v.lives, v.shieldEnergy, v.shieldActive); }
+
+  // ── 그리기 ──
+  function drawField(view) {
+    if (!canvas.width || !canvas.height) return;
+    var cw = canvas.width / DPR;
+    var ch = canvas.height / DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    var s = Math.min(cw / K.FW, ch / K.FH);
+    var ox = (cw - K.FW * s) / 2;
+    var oy = (ch - K.FH * s) / 2;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(s, s);
+
+    ctx.fillStyle = themeStripe;
+    ctx.globalAlpha = 0.22;
+    ctx.fillRect(0, K.FH - 56, K.FW, 56);
+    ctx.globalAlpha = 1;
+
+    var by = K.FH - 58;
+    var bx = view.x;
+    var bw = K.BASKET_W, bh = K.BASKET_H, hw = bw / 2;
+
+    // 바구니 양옆 버튼 점등 (왼쪽=P1 코랄, 오른쪽=P2 틸)
+    var lampY = by - 6;
+    var lampLX = Math.max(11, bx - hw - 13);
+    var lampRX = Math.min(K.FW - 11, bx + hw + 13);
+    var lOn = !!view.lPressed, rOn = !!view.rPressed;
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = themeBorder;
+    ctx.beginPath();
+    ctx.arc(lampLX, lampY, 8, 0, Math.PI * 2);
+    ctx.fillStyle = lOn ? '#ff6b6b' : 'rgba(255,107,107,0.20)';
+    ctx.fill();
+    ctx.stroke();
+    if (lOn) {
+      ctx.beginPath();
+      ctx.arc(lampLX, lampY, 13, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,107,107,0.55)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = themeBorder;
+    ctx.beginPath();
+    ctx.arc(lampRX, lampY, 8, 0, Math.PI * 2);
+    ctx.fillStyle = rOn ? '#38a3a5' : 'rgba(56,163,165,0.20)';
+    ctx.fill();
+    ctx.stroke();
+    if (rOn) {
+      ctx.beginPath();
+      ctx.arc(lampRX, lampY, 13, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(56,163,165,0.55)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (view.shieldActive) {
+      var nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var pulse = (Math.sin(nowMs / 90) + 1) / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(bx, by + 6, hw + 28 + pulse * 3, Math.PI, 0, false);
+      ctx.fillStyle = 'rgba(124, 108, 246, 0.34)';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#7c6cf6';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx, by + 6, hw + 42 + pulse * 5, Math.PI, 0, false);
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.font = '700 20px Jua, Pretendard, sans-serif';
+      ctx.fillStyle = '#5b4bd6';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('동시 터치 쉴드!', Math.min(Math.max(bx, 70), K.FW - 70), Math.max(20, by - hw - 34 - pulse * 3));
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.beginPath();
+    ctx.moveTo(-hw, 0);
+    ctx.lineTo(hw, 0);
+    ctx.lineTo(hw - 10, bh);
+    ctx.lineTo(-hw + 10, bh);
+    ctx.closePath();
+    ctx.fillStyle = '#ffb703';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = themeBorder;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff6b6b';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-hw - 5, -8, bw + 10, 12, 6);
+    else ctx.rect(-hw - 5, -8, bw + 10, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-hw + 22, 4); ctx.lineTo(-hw + 26, bh);
+    ctx.moveTo(0, 4); ctx.lineTo(0, bh);
+    ctx.moveTo(hw - 22, 4); ctx.lineTo(hw - 26, bh);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '32px sans-serif';
+    for (var i = 0; i < view.items.length; i++) {
+      var it = view.items[i];
+      var em = it.emoji || K.KIND_EMOJI[it.kind] || '🍓';
+      ctx.fillText(em, it.x, it.y);
+    }
+
+    ctx.font = '700 18px Pretendard, sans-serif';
+    for (var j = 0; j < view.flashText.length; j++) {
+      var ft = view.flashText[j];
+      ctx.globalAlpha = Math.max(0, ft.life / 0.75);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawIdleField() {
+    drawField({ x: K.FW / 2, items: [], flashText: [], shieldActive: false });
+  }
+
+  function hostView() {
+    var rDown = role === 'local' ? isRightDown() : peerPressed;
+    return {
+      x: hostSim.basket.x,
+      shieldActive: hostSim.shieldActive,
+      items: hostSim.items,
+      flashText: hostSim.flashText,
+      lPressed: isLeftDown(),
+      rPressed: rDown
+    };
+  }
+
+  function syncGuestLamps() {
+    gview.lPressed = !!gview.pressedHost;
+    gview.rPressed = isRightDown();
+  }
+
+  function drawNow() {
+    if (screenName !== 'coop') return;
+    if (online && role === 'guest') { syncGuestLamps(); drawField(gview); }
+    else if (hostSim) drawField(hostView());
+    else drawField({ x: K.FW / 2, items: [], flashText: [], shieldActive: false, lPressed: false, rPressed: false });
+  }
+
+  // ── 게스트 측 뷰 ──
+  var gview = {
+    x: K.FW / 2, xTarget: K.FW / 2,
+    score: 0, level: 1, combo: 0, lives: 3,
+    shieldActive: false, shieldEnergy: 100,
+    items: [], flashText: [], pressedHost: false,
+    lPressed: false, rPressed: false,
+    running: false, over: false, lastSnapAt: 0
+  };
+  var guestRaf = null, guestLastT = 0;
+
+  function stopGuestLoop() {
+    if (guestRaf) { cancelAnimationFrame(guestRaf); guestRaf = null; }
+  }
+
+  function startGuestLoop() {
+    if (guestRaf) return;
+    guestLastT = performance.now();
+    guestRaf = requestAnimationFrame(guestLoop);
+  }
+
+  function guestLoop(now) {
+    guestRaf = null;
+    if (!(online && role === 'guest' && screenName === 'coop')) return;
+    var dt = Math.min(0.05, Math.max(0, (now - guestLastT) / 1000));
+    guestLastT = now;
+    for (var i = 0; i < gview.items.length; i++) gview.items[i].y += gview.items[i].vy * dt;
+    if (gview.running) {
+      var speed = 295 + (gview.level - 1) * 18;
+      if (isRightDown() && !gview.pressedHost) {
+        gview.x = Math.min(gview.x + speed * dt, K.FW - K.BASKET_W / 2 - 8);
+      }
+      if (typeof gview.xTarget === 'number') {
+        gview.x += (gview.xTarget - gview.x) * Math.min(1, dt * 11);
+      }
+      gview.x = Math.min(Math.max(gview.x, K.BASKET_W / 2 + 8), K.FW - K.BASKET_W / 2 - 8);
+      for (var j = gview.flashText.length - 1; j >= 0; j--) {
+        var f = gview.flashText[j];
+        f.y -= 42 * dt;
+        f.life -= dt;
+        if (f.life <= 0) gview.flashText.splice(j, 1);
+      }
+    }
+    syncGuestLamps();
+    drawField(gview);
+    guestRaf = requestAnimationFrame(guestLoop);
+  }
+
+  function guestBeginRun() {
+    if (role !== 'guest') return;
+    if (screenName !== 'coop') {
+      prepareCoopLayout();
+      showScreen('coop');
+    }
+    gview.running = true;
+    gview.over = false;
+    gview.items = [];
+    gview.flashText = [];
+    gview.score = 0; gview.combo = 0; gview.lives = 3; gview.level = 1;
+    gview.shieldActive = false; gview.shieldEnergy = 100;
+    gview.pressedHost = false;
+    gview.x = K.FW / 2; gview.xTarget = K.FW / 2; gview.lastSnapAt = 0;
+    coopPhase = 'playing';
+    coopOverlay.classList.add('hidden');
+    updateHudFromView(gview);
+    updatePressChips();
+    startGuestLoop();
+  }
+
+  function guestOnState(msg) {
+    if (role !== 'guest' || !NET || NET.role !== 'guest') return;
+    if (screenName !== 'coop') guestEnterCoop();
+    if (msg.run && !gview.running) guestBeginRun();
+    if (!msg.run) return;
+
+    var now = performance.now();
+    gview.lastSnapAt = now;
+    var oldMap = {};
+    for (var i = 0; i < gview.items.length; i++) oldMap[gview.items[i].id] = gview.items[i];
+    var next = [];
+    var its = msg.it || [];
+    for (var k = 0; k < its.length; k++) {
+      var a = its[k];
+      next.push({ id: a[0], kind: a[1], x: a[2], y: a[3], vy: a[4] });
+    }
+    gview.items = next;
+    gview.xTarget = msg.x;
+    gview.score = msg.sc;
+    gview.level = msg.lv;
+    gview.combo = msg.cm;
+    gview.lives = msg.lf;
+    gview.shieldActive = !!msg.sh;
+    gview.shieldEnergy = msg.se;
+    gview.pressedHost = !!msg.r;
+    var pops = msg.pp || [];
+    gview.flashText = [];
+    for (var p = 0; p < pops.length; p++) {
+      gview.flashText.push({ x: pops[p][0], y: pops[p][1], text: pops[p][2], color: pops[p][3], life: pops[p][4] });
+    }
+    if (msg.ev && msg.ev.length) {
+      for (var e = 0; e < msg.ev.length; e++) {
+        var code = msg.ev[e];
+        if (code === 'c') sfx.catch(gview.combo);
+        else if (code === 'h') sfx.heart();
+        else if (code === 's') sfx.shield();
+        else if (code === 'b') sfx.boom();
+      }
+    }
+    updateHudFromView(gview);
+    updatePressChips();
+  }
+
+  function guestOnOver(msg) {
+    if (role !== 'guest') return;
+    gview.running = false;
+    gview.over = true;
+    coopPhase = 'over';
+    var score = msg.sc || 0;
+    gview.score = score;
+    var isNew = false;
+    if (score > bestCoop) { bestCoop = score; setLS('kungjjak_best_coop', bestCoop); syncRecords(); isNew = true; }
+    gview.pressedHost = false;
+    gview.lPressed = false;
+    updateHudFromView(gview);
+    syncGuestLamps();
+    drawField(gview);
+    updatePressChips();
+    showCoopOverlay('overGuest', score, isNew);
+  }
+
+  // ── 호스트/로컬 시뮬레이션 ──
+  function stopCoopLoop() {
+    running = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  }
+
+  function hostStartRound() {
+    if (online && role !== 'host') return;
+    resizeCanvas();
+    hostSim = K.createCoop();
+    hostPendingEv = [];
+    peerPressed = false;
+    coopPhase = 'playing';
+    hostLastSnapAt = 0;
+    coopOverlay.classList.add('hidden');
+    updateHudFromSim(hostSim);
+    drawField(hostView());
+    running = true;
+    lastT = performance.now();
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(hostLoop);
+    if (online && role === 'host') {
+      sendPeer({ t: 'start' });
+      sendStateNow(true);
+    }
+    updatePressChips();
+  }
+
+  function hostLoop(now) {
+    if (!running || !hostSim) return;
+    var dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
+    lastT = now;
+    var L, R;
+    if (role === 'local') { L = isLeftDown(); R = isRightDown(); }
+    else { L = isLeftDown(); R = peerPressed; }
+
+    var evs = K.stepCoop(hostSim, dt, L, R, Math.random);
+    for (var i = 0; i < evs.length; i++) {
+      var ev = evs[i];
+      if (ev.k === 'catch') { hostPendingEv.push('c'); sfx.catch(ev.combo); }
+      else if (ev.k === 'heart') { hostPendingEv.push('h'); sfx.heart(); }
+      else if (ev.k === 'shield') { hostPendingEv.push('s'); sfx.shield(); }
+      else if (ev.k === 'boom') { hostPendingEv.push('b'); sfx.boom(); }
+    }
+
+    if (hostSim.over) {
+      hostFinishRound();
+      return;
+    }
+
+    updateHudFromSim(hostSim);
+    drawField(hostView());
+
+    if (online && role === 'host' && now - hostLastSnapAt >= 50) {
+      hostLastSnapAt = now;
+      sendStateNow(true);
+    }
+    rafId = requestAnimationFrame(hostLoop);
+  }
+
+  function sendStateNow(run) {
+    if (!online || role !== 'host' || !NET || !hostSim) return;
+    var snap = K.snapshotCoop(hostSim, run);
+    snap.t = 'st';
+    snap.r = (role === 'host' ? isLeftDown() : (isLeftDown() || isRightDown())) ? 1 : 0;
+    snap.ev = hostPendingEv.slice();
+    hostPendingEv = [];
+    sendState(snap);
+  }
+
+  function hostFinishRound() {
+    stopCoopLoop();
+    coopPhase = 'over';
+    var isNew = false;
+    if (hostSim.score > bestCoop) {
+      bestCoop = hostSim.score;
+      setLS('kungjjak_best_coop', bestCoop);
+      syncRecords();
+      isNew = true;
+    }
+    peerPressed = false;
+    updateHudFromSim(hostSim);
+    drawField(hostView());
+    updatePressChips();
+    if (online && role === 'host') sendStateNow(false);
+    showCoopOverlay('over', hostSim.score, isNew);
+    if (online && role === 'host') sendPeer({ t: 'over', sc: hostSim.score, isNew: isNew ? 1 : 0 });
+  }
+
+  // ── 화면/레이아웃 ──
+  function prepareCoopLayout() {
+    var controls = $('coopControls');
+    var isOn = online;
+    controls.classList.toggle('online', isOn);
+    if (!isOn) {
+      leftPad.classList.remove('hidden');
+      rightPad.classList.remove('hidden');
+      $('coopHint').innerHTML = '팁: 버튼 두 개를 <strong>동시에 꾹</strong> 누르면 보라색 쉴드가 켜져 폭탄을 튕겨내요!';
+    } else if (role === 'host') {
+      leftPad.classList.remove('hidden');
+      rightPad.classList.add('hidden');
+      $('coopHint').innerHTML = '내 패드(◀)는 <strong>플레이어 1</strong> 담당! 상대가 오른쪽 버튼을 누르면 위 표시에 불이 켜져요. 둘 다 누르면 <strong>쉴드</strong>!';
+    } else {
+      leftPad.classList.add('hidden');
+      rightPad.classList.remove('hidden');
+      $('coopHint').innerHTML = '내 패드(▶)는 <strong>플레이어 2</strong> 담당! 상대가 왼쪽 버튼을 누르면 위 표시에 불이 켜져요. 둘 다 누르면 <strong>쉴드</strong>!';
+    }
+    updatePressChips();
+    updateConnUI();
+    resizeCanvas();
+  }
+
+  function showCoopOverlay(kind, score, isNew) {
+    startCoopBtn.classList.add('hidden');
+    againCoopBtn.classList.add('hidden');
+    backHomeFromOverlayBtn.classList.add('hidden');
+    if (kind === 'ready') {
+      overlayTitle.textContent = '둘이서 한바구니!';
+      overlayDesc.innerHTML = '왼쪽(<b>플레이어 1</b>)·오른쪽(<b>플레이어 2</b>)으로 바구니 하나를 같이 움직여요.<br><b>동시에 꾹 누르면 쉴드!</b> 탄 쿠키는 피하고 딸기·하트는 받아요.';
+      startCoopBtn.textContent = '게임 시작!';
+      startCoopBtn.classList.remove('hidden');
+      if (online) {
+        backHomeFromOverlayBtn.textContent = '나가기';
+        backHomeFromOverlayBtn.classList.remove('hidden');
+      }
+    } else if (kind === 'readyGuest') {
+      overlayTitle.textContent = '둘이서 한바구니!';
+      overlayDesc.innerHTML = '플레이어 1이 <b>게임 시작!</b>을 누르면 바로 시작돼요.<br>오른쪽 패드(▶)를 누를 준비를 해 두세요!';
+      backHomeFromOverlayBtn.textContent = '나가기';
+      backHomeFromOverlayBtn.classList.remove('hidden');
+    } else if (kind === 'over' || kind === 'overGuest') {
+      overlayTitle.textContent = isNew ? '신기록 달성! 🎉' : '게임 끝!';
+      overlayDesc.innerHTML = '점수: <b>' + score + '점</b><br>최고 기록: ' + bestCoop + '점'
+        + (kind === 'overGuest' ? '<br>플레이어 1도 <b>한 판 더 하기!</b>를 누를 수 있어요.' : '');
+      againCoopBtn.textContent = '한 판 더 하기!';
+      againCoopBtn.disabled = false;
+      againCoopBtn.classList.remove('hidden');
+      backHomeFromOverlayBtn.textContent = '나가기';
+      backHomeFromOverlayBtn.classList.remove('hidden');
+    }
+    coopOverlay.classList.remove('hidden');
+  }
+
+  function enterCoopLocal() {
+    leaveRoom(true);
+    role = 'local';
+    coopPhase = 'ready';
+    hostSim = null;
+    prepareCoopLayout();
+    resetHud();
+    showScreen('coop');
+    showCoopOverlay('ready');
+    drawIdleField();
+  }
+
+  function hostEnterOnlineCoop() {
+    if (!online || role !== 'host') return;
+    coopPhase = 'ready';
+    hostSim = null;
+    sendPeer({ t: 'mode', m: 'coop' });
+    prepareCoopLayout();
+    resetHud();
+    showScreen('coop');
+    showCoopOverlay('ready');
+    drawIdleField();
+    updateConnUI();
+  }
+
+  function guestEnterCoop() {
+    role = 'guest';
+    coopPhase = 'ready';
+    gview.running = false;
+    gview.items = [];
+    gview.flashText = [];
+    gview.x = K.FW / 2;
+    gview.xTarget = K.FW / 2;
+    gview.score = 0; gview.combo = 0; gview.lives = 3; gview.level = 1;
+    gview.shieldActive = false; gview.shieldEnergy = 100;
+    gview.pressedHost = false;
+    stopGuestLoop();
+    prepareCoopLayout();
+    resetHud();
+    showScreen('coop');
+    showCoopOverlay('readyGuest');
+    updateConnUI();
+    drawIdleField();
+  }
+
+  function hostResync() {
+    if (!online || role !== 'host' || !NET) return;
+    if (screenName === 'coop') {
+      if (hostSim) sendStateNow(coopPhase === 'playing');
+    } else if (screenName === 'tele' && teleState && teleState.ctx === 'host') {
+      sendPeer({
+        t: 'tstate', qs: teleState.qs, idx: teleState.idx,
+        picks: teleState.picks, results: teleState.results, phase: teleState.phase
+      });
+    }
+  }
+
+  startCoopBtn.addEventListener('click', function () {
+    if (role === 'local' || role === 'host') hostStartRound();
+  });
+  againCoopBtn.addEventListener('click', function () {
+    if (role === 'local' || role === 'host') { hostStartRound(); return; }
+    if (role === 'guest') {
+      againCoopBtn.disabled = true;
+      againCoopBtn.textContent = '요청 보냄…';
+      sendPeer({ t: 'again' });
+    }
+  });
+  backHomeFromOverlayBtn.addEventListener('click', function () {
+    if (online) { leaveRoom(false); showScreen('home'); toast('방에서 나왔어요.'); return; }
+    showScreen('home');
+  });
+
+  $('goCoopBtn').addEventListener('click', enterCoopLocal);
+  $('hostCoopBtn').addEventListener('click', hostEnterOnlineCoop);
+
+  // =====================================================================
+  //  텔레파시 5문제
+  // =====================================================================
+  var QUESTIONS = [
+    { q: '비 오는 날 데이트 음식은?', a: '파전+막걸리', ae: '🥞', b: '칼국수', be: '🍜' },
+    { q: '주말 아침에 눈 뜨자마자 하고 싶은 건?', a: '늦잠 푹 자기', ae: '😴', b: '브런치 먹으러 가기', be: '🥐' },
+    { q: '둘이 여행 가면 어디로?', a: '시원한 바다', ae: '🌊', b: '조용한 산·숙소', be: '🌲' },
+    { q: '카페에서 딱 하나만 고른다면?', a: '아아 / 커피', ae: '☕', b: '달달한 디저트', be: '🍰' },
+    { q: '영화 볼 때 팝콘 맛은?', a: '고소한 기본', ae: '🍿', b: '달달한 카라멜', be: '🍯' },
+    { q: '갑자기 하루 휴가가 생긴다면?', a: '집에서 뒹굴뒹굴', ae: '🛋️', b: '무작정 나가기', be: '🚗' },
+    { q: '놀이공원에 가면 먼저 타는 건?', a: '스릴 만점 롤코', ae: '🎢', b: '예쁜 관람차', be: '🎡' },
+    { q: '저녁 야식 최강자는?', a: '치킨', ae: '🍗', b: '떡볶이', be: '🌶️' },
+    { q: '둘이서 사진 찍을 때 포즈는?', a: '브이 / 귀여운 척', ae: '✌️', b: '엽사 / 장난꾸러기', be: '🤪' },
+    { q: '더 기분 좋은 말은?', a: '오늘 진짜 예쁘다/멋지다', ae: '✨', b: '너랑 있어서 행복해', be: '🥰' },
+    { q: '계절 하나만 고른다면?', a: '선선한 가을', ae: '🍂', b: '따뜻한 봄', be: '🌸' },
+    { q: '더 설레는 데이트 코스는?', a: '야경 보며 산책', ae: '🌃', b: '아늑한 소품샵 투어', be: '🛍️' },
+    { q: '연락할 때 더 좋아하는 방식은?', a: '목소리 통화', ae: '📞', b: '소소한 카톡 수다', be: '💬' },
+    { q: '배고플 때 먼저 떠오르는 고기는?', a: '삼겹살', ae: '🥓', b: '소고기', be: '🥩' },
+    { q: '케이크 고를 때 취향은?', a: '딸기 생크림', ae: '🍓', b: '진한 초코', be: '🍫' },
+    { q: '주말 저녁 집에서 뭐 볼까?', a: '설레는 로맨스', ae: '💕', b: '빵 터지는 예능·코미디', be: '😂' }
+  ];
+
+  var teleState = null;
+
+  function optText(item, k) {
+    if (!item || !k) return '-';
+    if (k === 'a') return (item.ae || '') + ' ' + (item.a || '');
+    return (item.be || '') + ' ' + (item.b || '');
+  }
+
+  function updateBestTele(results) {
+    var sc = K.teleScore(results);
+    if (sc > bestTele) {
+      bestTele = sc;
+      setLS('kungjjak_best_tele', bestTele);
+      syncRecords();
+    }
+    return sc;
+  }
+
+  function renderTele() {
+    var t = teleState;
+    if (!t) return;
+    var n = t.qs.length || 5;
+    var idxShown = Math.max(0, Math.min(t.idx, n - 1));
+    $('teleCounter').textContent = (idxShown + 1) + ' / ' + n;
+
+    var dotsEl = $('teleDots');
+    dotsEl.innerHTML = '';
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement('span');
+      d.className = 'dot';
+      if (i < t.results.length && typeof t.results[i] === 'boolean') d.classList.add(t.results[i] ? 'hit' : 'miss');
+      else if (i === t.idx && t.phase !== 'final') d.classList.add('cur');
+      dotsEl.appendChild(d);
+    }
+
+    var showPlay = t.phase === 'pick';
+    $('telePlayCard').style.display = showPlay ? 'flex' : 'none';
+    $('teleChoices').style.display = showPlay ? 'grid' : 'none';
+    $('teleRevealCard').style.display = (t.phase === 'reveal') ? 'flex' : 'none';
+    $('teleResultCard').style.display = (t.phase === 'final') ? 'flex' : 'none';
+    $('teleHomeBtn').textContent = online ? '나가기' : '처음 화면으로';
+
+    if (showPlay) {
+      var item = t.qs[t.idx];
+      if (!item) return;
+      $('telePrompt').textContent = item.q;
+      var badge = $('teleTurnBadge');
+      var status = $('telePickStatus');
+      var locked = false, chosen = null;
+      if (t.ctx === 'local') {
+        var turn = t.picks[1] ? 2 : 1;
+        badge.textContent = turn === 1 ? '플레이어 1 차례 · 몰래 선택!' : '플레이어 2 차례 · 몰래 선택!';
+        badge.className = 'tele-turn ' + (turn === 1 ? 'p1' : 'p2');
+        status.classList.add('hidden');
+      } else if (t.ctx === 'host') {
+        locked = !!t.picks[1];
+        chosen = t.picks[1] || null;
+        badge.textContent = locked ? '선택 완료 · 플레이어 2를 기다리는 중…' : '둘 다 몰래 선택!';
+        badge.className = 'tele-turn ' + (locked ? 'p1' : 'both');
+        status.classList.toggle('hidden', !locked);
+        if (locked) status.textContent = '내 선택: ' + optText(item, chosen);
+      } else {
+        locked = !!t.myPick;
+        chosen = t.myPick || null;
+        badge.textContent = locked ? '선택 완료 · 플레이어 1을 기다리는 중…' : '둘 다 몰래 선택!';
+        badge.className = 'tele-turn ' + (locked ? 'p2' : 'both');
+        status.classList.toggle('hidden', !locked);
+        if (locked) status.textContent = '내 선택: ' + optText(item, chosen);
+      }
+
+      var choicesEl = $('teleChoices');
+      choicesEl.innerHTML = '';
+      var opts = [
+        { key: 'a', label: item.a, emoji: item.ae },
+        { key: 'b', label: item.b, emoji: item.be }
+      ];
+      opts.forEach(function (opt) {
+        var btn = document.createElement('button');
+        btn.className = 'choice-btn' + (chosen === opt.key ? ' picked' : '');
+        if (locked) btn.disabled = true;
+        var em = document.createElement('span');
+        em.className = 'emoji';
+        em.textContent = opt.emoji || '';
+        var lb = document.createElement('span');
+        lb.textContent = opt.label || '';
+        btn.appendChild(em);
+        btn.appendChild(lb);
+        btn.addEventListener('click', function () { onTeleChoose(opt.key); });
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    if (t.phase === 'reveal') {
+      var q = t.qs[t.idx];
+      var hit = !!t.results[t.idx];
+      var banner = $('matchBanner');
+      banner.textContent = hit ? '쿵짝 성공! 마음이 통했어요 🎉' : '엇갈렸다! 그래도 재밌죠 😆';
+      banner.className = 'match-banner ' + (hit ? 'hit' : 'miss');
+      $('revealP1').textContent = optText(q, t.picks[1]);
+      $('revealP2').textContent = optText(q, t.picks[2]);
+      var last = t.idx >= n - 1;
+      var canNext = t.ctx !== 'guest';
+      $('teleNextBtn').classList.toggle('hidden', !canNext);
+      $('teleNextBtn').textContent = last ? '최종 결과 보기' : '다음 문제 →';
+      $('teleNextWait').classList.toggle('hidden', canNext);
+      $('teleNextWait').textContent = last
+        ? '플레이어 1이 최종 결과를 보여 주기를 기다리는 중…'
+        : '플레이어 1이 다음 문제로 넘기기를 기다리는 중…';
+    }
+
+    if (t.phase === 'final') {
+      var sc = K.teleScore(t.results);
+      var sum = K.teleSummary(sc);
+      $('teleResultEmoji').textContent = sum.emoji;
+      $('teleResultTitle').textContent = sc + ' / 5 · ' + sum.title;
+      $('teleResultDesc').textContent = sum.desc;
+      $('teleRestartBtn').disabled = false;
+      $('teleRestartBtn').textContent = t.ctx === 'guest' ? '새 5문제 다시 하기 요청' : '새 5문제로 다시 하기';
+      $('teleRestartWait').classList.add('hidden');
+    }
+  }
+
+  function onTeleChoose(k) {
+    var t = teleState;
+    if (!t || t.phase !== 'pick') return;
+    if (t.ctx === 'local') {
+      var who = t.picks[1] ? 2 : 1;
+      if (!K.teleChoose(t, who, k)) return;
+      playTone(who === 1 ? 520 : 620, 0.08, 'sine', 0.08);
+      var hit = K.teleResolve(t);
+      if (hit !== null) { if (hit) sfx.hit(); else sfx.miss(); }
+      renderTele();
+    } else if (t.ctx === 'host') {
+      if (!K.teleChoose(t, 1, k)) return;
+      playTone(520, 0.08, 'sine', 0.08);
+      renderTele();
+      hostTryResolveTele();
+    } else {
+      if (t.myPick) return;
+      t.myPick = k;
+      playTone(620, 0.08, 'sine', 0.08);
+      sendPeer({ t: 'tp', i: t.idx, k: k });
+      renderTele();
+    }
+  }
+
+  function hostTryResolveTele() {
+    var t = teleState;
+    if (!t || t.ctx !== 'host' || t.phase !== 'pick') return;
+    if (!K.teleBothPicked(t)) return;
+    var hit = K.teleResolve(t);
+    if (hit) sfx.hit(); else sfx.miss();
+    sendPeer({ t: 'trv', i: t.idx, k1: t.picks[1], k2: t.picks[2], hit: hit ? 1 : 0 });
+    renderTele();
+  }
+
+  function teleGuestPick(msg) {
+    var t = teleState;
+    if (!t || t.ctx !== 'host' || t.phase !== 'pick') return;
+    if (msg.i !== t.idx) return;
+    if (!K.teleChoose(t, 2, msg.k)) return;
+    renderTele();
+    hostTryResolveTele();
+  }
+
+  function hostNewTele() {
+    if (!online || role !== 'host') return;
+    teleState = K.createTele(QUESTIONS, Math.random, 'host');
+    sendPeer({ t: 'tq', qs: teleState.qs });
+    showScreen('tele');
+    renderTele();
+    updateConnUI();
+  }
+
+  function startTeleLocal() {
+    leaveRoom(true);
+    role = 'local';
+    teleState = K.createTele(QUESTIONS, Math.random, 'local');
+    showScreen('tele');
+    renderTele();
+  }
+
+  function guestOnTeleDeck(msg) {
+    if (role !== 'guest') return;
+    teleState = { ctx: 'guest', qs: msg.qs, idx: 0, picks: {}, results: [], phase: 'pick', myPick: null };
+    showScreen('tele');
+    renderTele();
+  }
+  function guestOnTeleReveal(msg) {
+    var t = teleState;
+    if (!t || t.ctx !== 'guest') return;
+    t.idx = msg.i;
+    t.picks = { 1: msg.k1, 2: msg.k2 };
+    t.results[msg.i] = !!msg.hit;
+    t.phase = 'reveal';
+    if (msg.hit) sfx.hit(); else sfx.miss();
+    renderTele();
+  }
+  function guestOnTeleNext(msg) {
+    var t = teleState;
+    if (!t || t.ctx !== 'guest') return;
+    t.idx = msg.i;
+    t.picks = {};
+    t.myPick = null;
+    t.phase = 'pick';
+    renderTele();
+  }
+  function guestOnTeleFinal(msg) {
+    var t = teleState;
+    if (!t || t.ctx !== 'guest') return;
+    t.results = msg.results || [];
+    t.phase = 'final';
+    updateBestTele(t.results);
+    renderTele();
+  }
+  function guestOnTeleState(msg) {
+    if (role !== 'guest') return;
+    var picks = msg.picks || {};
+    teleState = {
+      ctx: 'guest', qs: msg.qs, idx: msg.idx, picks: picks,
+      results: msg.results || [], phase: msg.phase,
+      myPick: picks[2] || null
+    };
+    if (msg.phase === 'final') updateBestTele(msg.results);
+    showScreen('tele');
+    renderTele();
+  }
+
+  $('teleNextBtn').addEventListener('click', function () {
+    var t = teleState;
+    if (!t || t.phase !== 'reveal') return;
+    if (t.ctx === 'host') {
+      var r = K.teleNext(t);
+      if (r === 'next') {
+        sendPeer({ t: 'tn', i: t.idx });
+        renderTele();
+      } else if (r === 'final') {
+        updateBestTele(t.results);
+        sendPeer({ t: 'tfin', results: t.results });
+        renderTele();
+      }
+    } else if (t.ctx === 'local') {
+      var r2 = K.teleNext(t);
+      if (r2 === 'final') updateBestTele(t.results);
+      renderTele();
+    }
+  });
+
+  $('teleRestartBtn').addEventListener('click', function () {
+    var t = teleState;
+    if (!t) return;
+    if (t.ctx === 'guest') {
+      sendPeer({ t: 'tagain' });
+      $('teleRestartBtn').disabled = true;
+      $('teleRestartWait').classList.remove('hidden');
+      return;
+    }
+    if (t.ctx === 'host') { hostNewTele(); return; }
+    teleState = K.createTele(QUESTIONS, Math.random, 'local');
+    renderTele();
+  });
+
+  $('teleHomeBtn').addEventListener('click', function () {
+    if (online) { leaveRoom(false); showScreen('home'); toast('방에서 나왔어요.'); return; }
+    showScreen('home');
+  });
+
+  $('goTeleBtn').addEventListener('click', startTeleLocal);
+  $('hostTeleBtn').addEventListener('click', hostNewTele);
+
+  // ===== Page lifecycle =====
+  window.addEventListener('resize', function () {
+    if (screenName === 'coop') resizeCanvas();
+  });
+
+  window.addEventListener('pagehide', function () {
+    if (!online || !NET || !NET.active) return;
+    try {
+      var bye = JSON.stringify({ t: 'bye', sq: (NET.seq += 1) });
+      if (NET.dc && NET.dc.readyState === 'open') NET.dc.send(bye);
+      else if (NET.peerPresent) navigator.sendBeacon(RELAY + '/' + topicOf(roomCode, NET.role === 'host' ? '-s' : '-a'), bye);
+    } catch (e) {}
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (!online || !NET || !NET.active) return;
+    updateConnUI();
+    if (NET.role === 'guest' && NET.p2pOpen) sendPeer({ t: 'sync' });
+    else if (NET.role === 'guest' && NET.relayReady) scheduleGuestJoin(400);
+  });
+
+  // ===== Init =====
+  (function init() {
+    var params = new URLSearchParams(location.search);
+    var c = K.normalizeCode(params.get('code') || '');
+    if (c) {
+      $('codeInput').value = c;
+      joinRoom(c);
+    } else {
+      showScreen('home');
+    }
+  })();
+
+  // 테스트용 읽기 전용 훅 (비밀 정보 없음)
+  window.__kj = {
+    screen: function () { return screenName; },
+    role: function () { return role; },
+    online: function () { return online; },
+    code: function () { return roomCode; },
+    net: function () {
+      if (!NET) return null;
+      return {
+        role: NET.role, p2pOpen: NET.p2pOpen, relayReady: NET.relayReady,
+        peerPresent: NET.peerPresent, seq: NET.seq, lastPeerSq: NET.lastPeerSq,
+        queued: NET.eventQ.length, tokens: Math.floor(NET.gate.peek()), code: roomCode
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>
