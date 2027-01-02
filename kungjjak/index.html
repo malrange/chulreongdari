@@ -1700,11 +1700,12 @@ var KJCore = (function () {
 
   function queueRelayEvent(obj) {
     if (!NET) return;
-    // 입력 상태는 최신값으로 합치기
+    // 입력 상태는 최신값으로 합치기 (단, 아직 안 나간 '누름'은 '뗌'으로 덮어쓰지 않음)
     if (obj.t === 'in') {
       for (var i = 0; i < NET.eventQ.length; i++) {
         var q = NET.eventQ[i];
         if (!q.sig && q.obj.t === 'in') {
+          if (q.obj.v === 1 && obj.v === 0) break; // 누림→뗌은 둘 다 전송
           q.obj = obj;
           flushRelay();
           return;
@@ -2061,7 +2062,7 @@ var KJCore = (function () {
       if (NET && NET.active && NET.role === 'guest' && !NET.p2pOpen && !NET.gotOffer && NET.joinTries < 3) {
         guestJoinNow(true);
       }
-    }, 1700);
+    }, 2600);
   }
 
   function scheduleGuestJoin(delay) {
